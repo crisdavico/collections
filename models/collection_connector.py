@@ -201,15 +201,22 @@ class CollectionConnector(models.Model):
     def _collection_customer_binding(self, seller_id, identification):
         """Return the binding of the seller's customer ``identification`` names.
 
-        Lookup only: an unknown, ambiguous or unbound customer, or a seller who
-        is not enabled, returns an empty recordset.
+        Lookup only: a blank query, a seller who is not enabled, and an unknown,
+        ambiguous or unbound customer return an empty recordset. Connector
+        errors, stale data included, are raised: they never read as "no binding".
         """
         self.ensure_one()
+        Binding = self.env["collection.connector.customer.binding"]
+        if identification in (None, False) or not str(identification).strip():
+            return Binding
         try:
-            row = self._collection_seller_customer_row(seller_id, identification)
+            self._enabled_bound_external_seller_id(seller_id)
         except UserError:
-            return self.env["collection.connector.customer.binding"]
-        return self._collection_row_binding(row)
+            return Binding
+        rows = self._collection_matching_rows(seller_id, str(identification).strip())
+        if len(rows) != 1 or not rows[0].get("external_customer_id"):
+            return Binding
+        return self._collection_row_binding(rows[0])
 
     @api.private
     def _collection_seller_customer_row(self, seller_id, identification):
@@ -217,16 +224,22 @@ class CollectionConnector(models.Model):
         self.ensure_one()
         identification = self._require_customer_identification(identification)
         self._enabled_bound_external_seller_id(seller_id)
-        matches = [
+        matches = self._collection_matching_rows(seller_id, identification)
+        if len(matches) != 1 or not matches[0].get("external_customer_id"):
+            raise UserError(_("The requested customer is not available."))
+        return matches[0]
+
+    @api.private
+    def _collection_matching_rows(self, seller_id, identification):
+        """Return the seller's listed customers that the query may select."""
+        self.ensure_one()
+        return [
             row
             for row in self.list_customers(seller_id).get("customers") or []
             if matches_customer_query(
                 row.get("identification"), row.get("customer_code"), identification
             )
         ]
-        if len(matches) != 1 or not matches[0].get("external_customer_id"):
-            raise UserError(_("The requested customer is not available."))
-        return matches[0]
 
     @api.private
     def _collection_row_binding(self, row):

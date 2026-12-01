@@ -489,3 +489,29 @@ class TestCollectionCustomerResolutionByCode(TestCollectionCustomerResolution):
         before = self.env[BINDING].search_count([])
         self.assertEqual(self._resolve("c-bound-1"), partner)
         self.assertEqual(self.env[BINDING].search_count([]), before)
+
+    def test_lookup_surfaces_connector_errors(self):
+        """The lookup MUST raise connector errors; only no-match is no binding.
+
+        Stale data must never read as "this customer has no binding".
+        """
+        from odoo.addons.collection.models.collection_common import (
+            ConnectorDataStaleError,
+        )
+
+        partner = self._create_partner("Lookup Partner", vat=IDENT)
+        binding = self._create_binding(partner)
+        lookup = self.connector._collection_customer_binding
+        self.assertEqual(lookup(self.seller.id, "c-bound-1"), binding)
+        for query in ("NO-SUCH-ID", SHARED_DNI, "", None):
+            with self.subTest(query=query):
+                self.assertFalse(lookup(self.seller.id, query))
+
+        def stale(this, external_seller_id):
+            raise ConnectorDataStaleError("The connector data is stale.")
+
+        with (
+            patch.object(type(self.connector), "_test_list_customers", stale),
+            self.assertRaises(ConnectorDataStaleError),
+        ):
+            lookup(self.seller.id, "C-BOUND-1")
