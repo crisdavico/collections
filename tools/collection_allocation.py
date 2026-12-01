@@ -796,12 +796,23 @@ class CollectionAllocationMixin(models.AbstractModel):
         if not vouchers.sheet_id or len(vouchers.sheet_id) != 1:
             raise UserError(_("Vouchers must belong to a single collection sheet."))
         sheet = vouchers.sheet_id
-        if (
-            sheet.state not in SELLER_SHEET_STATES
-            or sheet.company_id != self.env.company
-        ):
+        if sheet.company_id != self.env.company:
             raise UserError(
                 _("The collection sheet must be open in the current company.")
+            )
+        if sheet.state not in SELLER_SHEET_STATES:
+            # A resent voucher file reuses its earlier voucher (same sha256), so
+            # name it as already loaded rather than as a sheet problem.
+            state_label = dict(sheet._fields["state"]._description_selection(self.env))
+            raise UserError(
+                _(
+                    "Payment %(documents)s was already loaded on collection sheet "
+                    "%(sheet)s, which is no longer open (%(state)s). It cannot be "
+                    "loaded again.",
+                    documents=", ".join(vouchers.mapped("document_id")),
+                    sheet=sheet.name,
+                    state=state_label.get(sheet.state, sheet.state),
+                )
             )
         return vouchers, sheet
 

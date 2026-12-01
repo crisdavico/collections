@@ -2619,6 +2619,14 @@ msgstr ""
 
 #. module: collection
 #. odoo-python
+#: code:addons/collection/tools/collection_allocation.py:0
+msgid ""
+"Payment %(documents)s was already loaded on collection sheet %(sheet)s, "
+"which is no longer open (%(state)s). It cannot be loaded again."
+msgstr ""
+
+#. module: collection
+#. odoo-python
 #: code:addons/collection/tools/collection_voucher.py:0
 msgid "Payment %(nest_name)s at index %(index)s"
 msgstr ""

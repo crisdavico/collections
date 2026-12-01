@@ -2768,6 +2768,16 @@ msgstr "Pago"
 
 #. module: collection
 #. odoo-python
+#: code:addons/collection/tools/collection_allocation.py:0
+msgid ""
+"Payment %(documents)s was already loaded on collection sheet %(sheet)s, "
+"which is no longer open (%(state)s). It cannot be loaded again."
+msgstr ""
+"El pago %(documents)s ya fue cargado en la planilla de cobranza %(sheet)s, "
+"que ya no está abierta (%(state)s). No se puede volver a cargar."
+
+#. module: collection
+#. odoo-python
 #: code:addons/collection/tools/collection_voucher.py:0
 msgid "Payment %(nest_name)s at index %(index)s"
 msgstr "%(nest_name)s del pago en el índice %(index)s"

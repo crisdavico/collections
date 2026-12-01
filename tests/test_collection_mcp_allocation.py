@@ -1125,6 +1125,26 @@ class TestCollectionMcpAllocation(TransactionCase):
         submitted.invalidate_recordset(["state"])
         self.assertEqual(submitted.state, "submitted")
 
+    def test_voucher_already_loaded_on_a_sheet_no_longer_open_is_named(self):
+        """A payment already loaded on a non-open sheet MUST be named as such."""
+        vouchers = self._create_vouchers([100.0])
+        closed = self._close_open_sheet()
+        self.assertEqual(closed.state, "closed")
+        self.sheet = self._create_sheet(force_new=True)
+        err = self._assert_user_error_no_writes(
+            lambda: self._call(
+                self._payload(
+                    self._payments_from_vouchers(vouchers),
+                    [self._applied(INVOICE_OVERDUE, 100.0)],
+                )
+            )
+        )
+        message = str(err)
+        self.assertIn(vouchers.document_id, message)
+        self.assertIn(closed.name, message)
+        self.assertIn("no longer open", message)
+        self.assertNotIn("must be open in the current company", message)
+
     def test_empty_applications_on_account(self):
         """Empty applications MUST expand to every outstanding ERP invoice at 0."""
         payment = self._payment(80.0)
