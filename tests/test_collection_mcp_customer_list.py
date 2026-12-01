@@ -525,3 +525,28 @@ class TestCollectionMcpCustomerList(TransactionCase):
         )
         self.assertNotIn(".sudo(", method_code)
         self.assertNotIn("sudo()", method_code)
+
+    def test_tools_ask_for_the_customer_code(self):
+        """Tools taking customer_identification MUST ask for the customer code.
+
+        A CUIT or DNI can be shared by several customers (two customers can
+        share one DNI), so the code is what always names one customer.
+        """
+        index = get_tool_index(self.env, registry="mcp")
+        descriptions = {
+            name: index[name]["input_schema"]["properties"]["customer_identification"][
+                "description"
+            ]
+            for name in (
+                "customer_debt",
+                "create_collection_allocation",
+                "get_collection_allocation",
+            )
+        }
+        self.assertEqual(len(set(descriptions.values())), 1, descriptions)
+        description = next(iter(descriptions.values()))
+        self.assertTrue(description.startswith("The customer's customer_code"))
+        self.assertIn("CUIT or DNI", description)
+        listing = index[TOOL_NAME]["description"]
+        self.assertIn("customer_code", listing)
+        self.assertIn("customer_identification", listing)

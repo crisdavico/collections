@@ -14,7 +14,10 @@ from odoo.exceptions import UserError
 from odoo.fields import Command
 from odoo.tools import SQL
 
-from odoo.addons.collection.customer_match import matches_customer_query
+from odoo.addons.collection.customer_match import (
+    CUSTOMER_IDENTIFICATION_DESCRIPTION,
+    matches_customer_query,
+)
 from odoo.addons.collection.models.collection_common import (
     SELLER_SHEET_STATES,
     privileged,
@@ -108,10 +111,7 @@ _CREATE_COLLECTION_ALLOCATION_SCHEMA = {
         "customer_identification": {
             "type": "string",
             "minLength": 1,
-            "description": (
-                "Customer CUIT, customer code, or the numeric part of the code "
-                "when only one of this seller's customers has that number."
-            ),
+            "description": CUSTOMER_IDENTIFICATION_DESCRIPTION,
         },
         "request_id": {
             "type": "string",

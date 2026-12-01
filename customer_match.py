@@ -81,6 +81,14 @@ def matches_customer_query(
 
 
 CUSTOMER_SEARCH_LIMIT = 10
+# The MCP description of every ``customer_identification`` argument. A CUIT or
+# DNI can be shared by several customers; the code always names one.
+CUSTOMER_IDENTIFICATION_DESCRIPTION = (
+    "The customer's customer_code, as list_collection_customers returns it: it "
+    "names one customer. A CUIT or DNI works only when no other customer of "
+    "this seller has it, and the numeric part of the code only when no other "
+    "code has that number."
+)
 _SIMILAR_RATIO = 0.8
 # Folded words a seller may add or drop from a name without meaning another customer.
 _FILLER_WORDS = frozenset(
