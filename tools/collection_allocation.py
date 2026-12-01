@@ -14,6 +14,10 @@ from odoo.exceptions import UserError
 from odoo.fields import Command
 from odoo.tools import SQL
 
+from odoo.addons.collection.customer_match import (
+    CUSTOMER_IDENTIFICATION_DESCRIPTION,
+    matches_customer_query,
+)
 from odoo.addons.collection.models.collection_common import (
     SELLER_SHEET_STATES,
     privileged,
@@ -107,7 +111,7 @@ _CREATE_COLLECTION_ALLOCATION_SCHEMA = {
         "customer_identification": {
             "type": "string",
             "minLength": 1,
-            "description": "Customer identification from the connector binding.",
+            "description": CUSTOMER_IDENTIFICATION_DESCRIPTION,
         },
         "request_id": {
             "type": "string",
@@ -640,7 +644,7 @@ class CollectionAllocationMixin(models.AbstractModel):
             or recorded.get("content_hash")
             != self._collection_allocation_content_hash(vouchers, receipt_rows)
             or not self._collection_identification_names(
-                identification, allocation.partner_id
+                identification, allocation.partner_id, recorded
             )
         ):
             raise self._collection_allocation_conflict_error()
@@ -648,16 +652,30 @@ class CollectionAllocationMixin(models.AbstractModel):
 
     @api.model
     @api.private
-    def _collection_identification_names(self, identification: str, partner) -> bool:
-        """Return whether a customer binding maps ``identification`` to ``partner``."""
-        return bool(
-            self.env["collection.connector.customer.binding"].search_count(
-                [
-                    ("partner_id", "=", partner.id),
-                    ("identification", "=", identification),
-                ],
-                limit=1,
+    def _collection_identification_names(
+        self, identification: str, partner, recorded: dict[str, Any]
+    ) -> bool:
+        """Return whether a replay names the customer its request wrote for.
+
+        A request records the identification it was written with, so its replay
+        needs that same one (a DNI two customers share never replays a code's
+        request); no adapter is called. An older entry without it falls back to
+        the bindings of ``partner``.
+        """
+        written = recorded.get("customer_identification")
+        if written is not None:
+            return str(written).casefold() == identification.casefold()
+        bindings = self.env["collection.connector.customer.binding"].search(
+            [("partner_id", "=", partner.id)]
+        )
+        return any(
+            matches_customer_query(
+                binding.identification, binding.customer_code, identification
             )
+            or matches_customer_query(
+                binding.identification, binding.external_customer_id, identification
+            )
+            for binding in bindings
         )
 
     @api.model
@@ -789,21 +807,19 @@ class CollectionAllocationMixin(models.AbstractModel):
 
     @api.model
     @api.private
-    def _collection_identification_binding(self, identification: str):
-        """Return the active connector and the customer binding of identification."""
+    def _collection_identification_binding(self, identification: str, seller):
+        """Return the active connector and the binding of the seller's customer.
+
+        ``identification`` selects the customer as the read tools do (code, CUIT
+        or DNI); an ambiguous or unbound one has no binding.
+        """
         connector = self.env.company._collection_active_connector()
-        binding = self.env["collection.connector.customer.binding"].search(
-            [
-                ("connector_id", "=", connector.id),
-                ("identification", "=", identification),
-            ],
-            limit=1,
-        )
+        binding = connector._collection_customer_binding(seller.id, identification)
         return connector, binding
 
     @api.model
     @api.private
-    def _collection_check_voucher_customer(self, vouchers, identification: str):
+    def _collection_check_voucher_customer(self, vouchers, identification: str, seller):
         """Name the seller's own vouchers already loaded for another customer.
 
         Runs after the seller gate, so it only names vouchers the seller owns. An
@@ -811,7 +827,9 @@ class CollectionAllocationMixin(models.AbstractModel):
         """
         if not vouchers:
             return
-        _connector, binding = self._collection_identification_binding(identification)
+        _connector, binding = self._collection_identification_binding(
+            identification, seller
+        )
         if not binding:
             return
         others = vouchers.filtered(lambda v: v.partner_id != binding.partner_id)
@@ -832,7 +850,9 @@ class CollectionAllocationMixin(models.AbstractModel):
     @api.private
     def _collection_allocation_bound_partner(self, identification: str, vouchers):
         """Assert identification resolves to the voucher partner; never sudo."""
-        connector, binding = self._collection_identification_binding(identification)
+        connector, binding = self._collection_identification_binding(
+            identification, vouchers.seller_id
+        )
         if not binding:
             raise UserError(_("The requested customer is not available."))
         if binding.partner_id != vouchers.partner_id:
@@ -931,7 +951,7 @@ class CollectionAllocationMixin(models.AbstractModel):
     @api.model
     @api.private
     def _collection_allocation_record_request(
-        self, allocation, request_id: str, content_hash: str
+        self, allocation, request_id: str, content_hash: str, identification: str
     ) -> dict[str, Any]:
         """Record what ``request_id`` wrote on the allocation; return the entry.
 
@@ -944,6 +964,7 @@ class CollectionAllocationMixin(models.AbstractModel):
             "total_vouchers": allocation.total_vouchers,
             "total_applied": allocation.total_applied,
             "residual": allocation.residual,
+            "customer_identification": identification,
         }
         with privileged("collection_allocation_request"):
             allocation.write(
@@ -977,7 +998,7 @@ class CollectionAllocationMixin(models.AbstractModel):
         classified = self._collection_classify_visible(
             existing_docs, document_ids, seller, payment_vals_list
         )
-        self._collection_check_voucher_customer(existing_docs, identification)
+        self._collection_check_voucher_customer(existing_docs, identification, seller)
         sidecars: list[tuple[str, bytes] | None] | None = None
         provenances: list[dict[str, Any] | None] | None = None
         new_vals_list: list[dict[str, Any]] = []
@@ -1090,7 +1111,7 @@ class CollectionAllocationMixin(models.AbstractModel):
                     }
                 )
             recorded = self._collection_allocation_record_request(
-                allocation, request_id, content_hash
+                allocation, request_id, content_hash, identification
             )
             self._collection_allocation_rebuild_receipts(
                 allocation, vouchers, receipt_rows

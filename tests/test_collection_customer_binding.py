@@ -108,27 +108,19 @@ class TestCollectionCustomerBinding(TransactionCase):
                     identification="I-other",
                 )
 
-    def test_binding_reuse_identification_rejected(self):
-        """Triangulation: second binding on C that reuses identification I MUST fail."""
+    def test_bindings_may_share_an_identification(self):
+        """Two ERP customers with one DNI MUST each bind their own partner on C."""
         connector = self.env["collection.connector"].create({"name": "Cust Bind Ident"})
         partner_p = self._create_partner("Cust Ident P")
         partner_q = self._create_partner("Cust Ident Q")
-        self._create_binding(connector, partner_p)
-        with mute_logger("odoo.sql_db"), self.assertRaises(IntegrityError):
-            with self.env.cr.savepoint():
-                self._create_binding(
-                    connector,
-                    partner_q,
-                    external_customer_id="E-other",
-                )
+        first = self._create_binding(connector, partner_p)
         second = self._create_binding(
             connector,
             partner_q,
             external_customer_id="E-other",
-            identification="I-other",
         )
+        self.assertEqual(first.identification, second.identification)
         self.assertEqual(second.external_customer_id, "E-other")
-        self.assertEqual(second.identification, "I-other")
         self.assertEqual(second.partner_id, partner_q)
 
     def test_binding_reuse_partner_rejected(self):

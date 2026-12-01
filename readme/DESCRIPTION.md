@@ -130,16 +130,19 @@ smaller of the two.
 MCP `create_collection_allocation` takes a top-level `customer_identification`, the
 payments, and the receipts that split them, and returns the sheet, the vouchers, and the
 draft allocation. On all-new create only, the server lazily resolves the identification
-into `partner_id` (by CUIT digits among commercial partners) and MAY create a
-`res.partner` plus customer binding. A replay answers only the seller that wrote it and
-only with the same content: a reused `request_id` needs the same payments, receipts and
-customer, and a reused `document_id` the same seller and payment fields; anything else
-is a generic conflict. Each payment may nest `raw_ocr` and `seller_confirmed` (typed
-review fields; both omitted leaves empty provenance). MCP `get_seller_id` resolves
-`{seller_id}` from a WhatsApp/mobile among the company's enabled sellers. MCP
-`list_collection_customers` and `customer_debt` MUST NOT create partners.
-`list_collection_customers` returns `{customers}`; with an optional `query` (a name,
-CUIT, or customer code, whole or in part) it returns at most 10 matches as
+into `partner_id`: it selects exactly one of the seller's customers as `customer_debt`
+does (customer code, CUIT or DNI) and reuses that customer's binding; an unbound
+customer is bound to the one commercial partner with those CUIT digits that no other
+customer is bound to, or to a new `res.partner`. Each ERP customer has its own partner,
+so two customers that share a DNI never share an allocation. A replay answers only the
+seller that wrote it and only with the same content: a reused `request_id` needs the
+same payments, receipts and customer, and a reused `document_id` the same seller and
+payment fields; anything else is a generic conflict. Each payment may nest `raw_ocr` and
+`seller_confirmed` (typed review fields; both omitted leaves empty provenance). MCP
+`get_seller_id` resolves `{seller_id}` from a WhatsApp/mobile among the company's
+enabled sellers. MCP `list_collection_customers` and `customer_debt` MUST NOT create
+partners. `list_collection_customers` returns `{customers}`; with an optional `query` (a
+name, CUIT, or customer code, whole or in part) it returns at most 10 matches as
 `{customers, total_matches, truncated}`, each tagged `match` `exact`, `partial`, or
 `similar`. `customer_debt` returns `{customer, summary, invoices, as_of}`: `as_of` says
 when the connector's copy of the ERP was taken, and a copy older than the connector

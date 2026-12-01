@@ -41,7 +41,9 @@ class CollectionCustomerListMixin(models.AbstractModel):
         description=(
             "List active customers for an Enabled Seller from the company's "
             "collection connector. Returns {customers}; with query, only the "
-            "best matches. Collections Users only."
+            "best matches. Pass a customer's customer_code as "
+            "customer_identification to the other collection tools: a CUIT or "
+            "DNI can be shared by several customers. Collections Users only."
         ),
         input_schema=_LIST_COLLECTION_CUSTOMERS_SCHEMA,
         category="read",

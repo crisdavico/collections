@@ -10,7 +10,11 @@ from odoo.exceptions import UserError
 from odoo.fields import Command
 from odoo.tests import TransactionCase
 
-from .common_connector import TEST_CONNECTOR_TYPE, install_test_connector_type
+from .common_connector import (
+    TEST_CONNECTOR_TYPE,
+    TEST_CUSTOMERS,
+    install_test_connector_type,
+)
 from .test_collection_payment import (
     create_collection_user,
     create_internal_seller,
@@ -220,16 +224,19 @@ class TestCollectionCustomerResolution(TransactionCase):
             before,
         )
 
-    def test_binding_fast_path_skips_adapter(self):
-        """Existing identification binding MUST return that partner without adapter."""
-        partner = self._create_partner("Fast Path Partner", vat=IDENT)
+    def test_bound_customer_returns_its_partner(self):
+        """A bound customer MUST return its partner and MUST NOT bind again.
+
+        The seller's customer list decides the match, so a DNI that two of the
+        seller's customers share never resolves to the one that is bound.
+        """
+        partner = self._create_partner("Bound Partner", vat=IDENT)
         binding = self._create_binding(partner)
-        ops, wrapped = self._spy_dispatch()
-        with patch.object(type(self.connector), "_dispatch", wrapped):
-            result = self._resolve(f"  {IDENT}  ")
+        before = self.env[BINDING].search_count([])
+        result = self._resolve(f"  {IDENT}  ")
         self.assertEqual(result, partner)
         self.assertEqual(result, binding.partner_id)
-        self.assertNotIn("list_customers", ops)
+        self.assertEqual(self.env[BINDING].search_count([]), before)
 
     def test_unique_vat_binds_existing_partner(self):
         """Exactly one vat match MUST bind that partner and MUST NOT create another."""
@@ -387,3 +394,124 @@ class TestCollectionCustomerResolution(TransactionCase):
         with patch.object(BindingModel, "create", create_wrapper):
             self._assert_unavailable(lambda: self._resolve(IDENT))
         self.assertEqual(self._binding_count(), 0)
+
+
+SHARED_DNI = "99000001"
+TWIN_CUSTOMERS = (
+    {
+        "id": "TW0001",
+        "seller_id": "ext-bound",
+        "name": "TWIN CUSTOMER A",
+        "identification": SHARED_DNI,
+        "customer_code": "TW0001",
+        "active": 1,
+    },
+    {
+        "id": "TW-02",
+        "seller_id": "ext-bound",
+        "name": "TWIN CUSTOMER B",
+        "identification": SHARED_DNI,
+        "customer_code": "TW-02",
+        "active": 1,
+    },
+)
+
+
+class TestCollectionCustomerResolutionByCode(TestCollectionCustomerResolution):
+    """The write resolves a customer like the reads: by code or a unique id."""
+
+    def setUp(self):
+        super().setUp()
+        self.connector = self.connector.with_context(
+            collection_test_customers=[*TEST_CUSTOMERS, *TWIN_CUSTOMERS]
+        )
+
+    def _code_binding(self, external_id):
+        return self.env[BINDING].search(
+            [
+                ("connector_id", "=", self.connector.id),
+                ("external_customer_id", "=", external_id),
+            ]
+        )
+
+    def test_customer_code_resolves_and_binds(self):
+        """A code the reads accept MUST resolve and bind that customer."""
+        partner = self._resolve("tw0001")
+        self.assertEqual(partner.name, "TWIN CUSTOMER A")
+        self.assertEqual(partner.vat, SHARED_DNI)
+        binding = self._code_binding("TW0001")
+        self.assertEqual(binding.partner_id, partner)
+        self.assertEqual(binding.customer_code, "TW0001")
+        self.assertEqual(binding.identification, SHARED_DNI)
+
+    def test_codes_sharing_an_identification_get_their_own_partner(self):
+        """Two codes with one DNI MUST each get a binding and their own partner."""
+        first = self._resolve("TW0001")
+        second = self._resolve("TW-02")
+        self.assertNotEqual(first, second)
+        self.assertEqual(set((first | second).mapped("vat")), {SHARED_DNI})
+        self.assertEqual(second.name, "TWIN CUSTOMER B")
+        self.assertEqual(self._code_binding("TW-02").partner_id, second)
+        self.assertEqual(self._binding_count(SHARED_DNI), 2)
+        before = self.env["res.partner"].search_count([("vat", "=", SHARED_DNI)])
+        self.assertEqual(self._resolve("TW0001"), first)
+        self.assertEqual(self._resolve("tw-02"), second)
+        self.assertEqual(
+            self.env["res.partner"].search_count([("vat", "=", SHARED_DNI)]), before
+        )
+        self.assertEqual(self._binding_count(SHARED_DNI), 2)
+
+    def test_existing_vat_partner_goes_to_the_first_code_only(self):
+        """A unique VAT partner MUST bind the first code; the next gets a new one."""
+        existing = self._create_partner("Quinteros Vat Partner", vat=SHARED_DNI)
+        self.assertEqual(self._resolve("TW0001"), existing)
+        other = self._resolve("TW-02")
+        self.assertNotEqual(other, existing)
+        self.assertEqual(other.vat, SHARED_DNI)
+
+    def test_a_shared_identification_stays_ambiguous(self):
+        """A query matching two of the seller's customers MUST fail with no writes."""
+        before = self.env[BINDING].search_count(
+            [("connector_id", "=", self.connector.id)]
+        )
+        self._assert_unavailable(lambda: self._resolve(SHARED_DNI))
+        self._resolve("TW0001")
+        self._assert_unavailable(lambda: self._resolve(SHARED_DNI))
+        self.assertEqual(
+            self.env[BINDING].search_count([("connector_id", "=", self.connector.id)]),
+            before + 1,
+        )
+
+    def test_existing_binding_resolves_by_code(self):
+        """A bound customer MUST resolve by its code without a new binding."""
+        partner = self._create_partner("Bound By Code", vat=IDENT)
+        self._create_binding(partner)
+        before = self.env[BINDING].search_count([])
+        self.assertEqual(self._resolve("c-bound-1"), partner)
+        self.assertEqual(self.env[BINDING].search_count([]), before)
+
+    def test_lookup_surfaces_connector_errors(self):
+        """The lookup MUST raise connector errors; only no-match is no binding.
+
+        Stale data must never read as "this customer has no binding".
+        """
+        from odoo.addons.collection.models.collection_common import (
+            ConnectorDataStaleError,
+        )
+
+        partner = self._create_partner("Lookup Partner", vat=IDENT)
+        binding = self._create_binding(partner)
+        lookup = self.connector._collection_customer_binding
+        self.assertEqual(lookup(self.seller.id, "c-bound-1"), binding)
+        for query in ("NO-SUCH-ID", SHARED_DNI, "", None):
+            with self.subTest(query=query):
+                self.assertFalse(lookup(self.seller.id, query))
+
+        def stale(this, external_seller_id):
+            raise ConnectorDataStaleError("The connector data is stale.")
+
+        with (
+            patch.object(type(self.connector), "_test_list_customers", stale),
+            self.assertRaises(ConnectorDataStaleError),
+        ):
+            lookup(self.seller.id, "C-BOUND-1")

@@ -4,6 +4,7 @@
 from odoo import api, fields, models
 from odoo.orm.model_classes import add_to_registry
 
+from odoo.addons.collection.customer_match import matches_customer_query
 from odoo.addons.collection.models.collection_common import privileged
 
 TEST_CONNECTOR_TYPE = "test"
@@ -170,12 +171,16 @@ class CollectionConnectorTestProvider(models.Model):
         if invoices is None:
             invoices = TEST_INVOICES
         seller_needle = str(external_seller_id or "")
-        ident_needle = str(customer_identification or "").strip()
+        # Like the real adapters: the code, CUIT or DNI selects the customer.
         matches = [
             dict(row)
             for row in customers
             if str(row.get("seller_id") or "") == seller_needle
-            and str(row.get("identification") or "").strip() == ident_needle
+            and matches_customer_query(
+                row.get("identification"),
+                row.get("customer_code"),
+                customer_identification,
+            )
         ]
         if len(matches) != 1:
             return {"customer": None, "invoices": []}
