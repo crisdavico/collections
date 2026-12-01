@@ -262,9 +262,10 @@ class CollectionAllocation(models.Model):
         if not binding:
             return None
         try:
+            # The code names this one customer; a DNI two customers share does not.
             return connector.with_company(company).get_customer_debt(
                 sheet.seller_id.id,
-                binding.identification,
+                binding.customer_code or binding.identification,
             )
         except ConnectorDataStaleError:
             raise

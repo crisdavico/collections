@@ -3,7 +3,6 @@
 
 from odoo.exceptions import UserError
 from odoo.tests import TransactionCase
-from odoo.tools import mute_logger
 
 from .common_connector import install_bound_test_connector, install_test_connector_type
 from .test_collection_payment import create_internal_seller
@@ -65,10 +64,14 @@ class TestCollectionPartnerLookup(TransactionCase):
             self._resolve()
         self.assertEqual(str(ctx.exception), _UNAVAILABLE)
 
-    def test_other_binding_conflict_is_the_generic_error(self):
-        """A partner already bound under another identification is refused cleanly."""
+    def test_partner_bound_to_another_customer_is_not_shared(self):
+        """A VAT partner bound to another ERP customer MUST NOT take this one.
+
+        Allocations are per partner, so this customer gets its own partner.
+        """
         partner = self._partner("Bound Elsewhere", "20111111111")
-        self.env["collection.connector.customer.binding"].create(
+        Binding = self.env["collection.connector.customer.binding"]
+        Binding.create(
             {
                 "connector_id": self.connector.id,
                 "external_customer_id": "someone-else",
@@ -76,6 +79,12 @@ class TestCollectionPartnerLookup(TransactionCase):
                 "partner_id": partner.id,
             }
         )
-        with mute_logger("odoo.sql_db"), self.assertRaises(UserError) as ctx:
-            self._resolve()
-        self.assertEqual(str(ctx.exception), _UNAVAILABLE)
+        before = self._partner_count()
+        result = self._resolve()
+        self.assertNotEqual(result, partner)
+        self.assertEqual(result.vat, _CUIT)
+        self.assertEqual(self._partner_count(), before + 1)
+        self.assertEqual(
+            Binding.search([("partner_id", "=", partner.id)]).external_customer_id,
+            "someone-else",
+        )

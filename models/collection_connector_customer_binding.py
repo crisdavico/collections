@@ -40,10 +40,6 @@ class CollectionConnectorCustomerBinding(models.Model):
         "UNIQUE(connector_id, external_customer_id)",
         "External customer id must be unique per connector.",
     )
-    _connector_identification_uniq = models.Constraint(
-        "UNIQUE(connector_id, identification)",
-        "Customer identification must be unique per connector.",
-    )
     _connector_partner_uniq = models.Constraint(
         "UNIQUE(connector_id, partner_id)",
         "Odoo partner must be unique per connector.",

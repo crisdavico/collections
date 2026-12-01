@@ -11,6 +11,8 @@ from odoo import api, fields, models
 from odoo.exceptions import AccessError, UserError
 from odoo.tools.translate import _
 
+from odoo.addons.collection.customer_match import matches_customer_query
+
 _DISPATCH_OPS = frozenset(
     {
         "test_connection",
@@ -181,55 +183,105 @@ class CollectionConnector(models.Model):
 
     @api.private
     def resolve_customer_partner(self, seller_id, identification):
+        """Return the partner of the seller's customer that ``identification`` names.
+
+        The customer is matched as the read tools match it (customer code, CUIT
+        or DNI) among the seller's customers, and must be exactly one. Each ERP
+        customer has its own binding and partner, so two customers that share
+        a DNI never share an allocation. An unbound customer is bound here.
+        """
+        self.ensure_one()
+        row = self._collection_seller_customer_row(seller_id, identification)
+        binding = self._collection_row_binding(row)
+        if binding:
+            return binding.partner_id
+        return self._collection_bind_customer_row(row)
+
+    @api.private
+    def _collection_customer_binding(self, seller_id, identification):
+        """Return the binding of the seller's customer ``identification`` names.
+
+        Lookup only: an unknown, ambiguous or unbound customer, or a seller who
+        is not enabled, returns an empty recordset.
+        """
+        self.ensure_one()
+        try:
+            row = self._collection_seller_customer_row(seller_id, identification)
+        except UserError:
+            return self.env["collection.connector.customer.binding"]
+        return self._collection_row_binding(row)
+
+    @api.private
+    def _collection_seller_customer_row(self, seller_id, identification):
+        """Return the one listed customer of the seller that the query selects."""
         self.ensure_one()
         identification = self._require_customer_identification(identification)
         self._enabled_bound_external_seller_id(seller_id)
-        Binding = self.env["collection.connector.customer.binding"]
-        binding = Binding.search(
-            [
-                ("connector_id", "=", self.id),
-                ("identification", "=", identification),
-            ],
-            limit=1,
-        )
-        if binding:
-            return binding.partner_id
-        return self._resolve_unbound_customer_partner(seller_id, identification)
-
-    @api.private
-    def _resolve_unbound_customer_partner(self, seller_id, identification):
-        self.ensure_one()
         matches = [
             row
             for row in self.list_customers(seller_id).get("customers") or []
-            if str(row.get("identification") or "").strip() == identification
+            if matches_customer_query(
+                row.get("identification"), row.get("customer_code"), identification
+            )
         ]
-        if len(matches) != 1:
+        if len(matches) != 1 or not matches[0].get("external_customer_id"):
             raise UserError(_("The requested customer is not available."))
-        row = matches[0]
-        partners = self._collection_commercial_partners_by_cuit(identification)
-        if len(partners) > 1:
-            raise UserError(_("The requested customer is not available."))
+        return matches[0]
+
+    @api.private
+    def _collection_row_binding(self, row):
+        """Return the binding of one listed customer row, or an empty recordset."""
+        self.ensure_one()
+        return self.env["collection.connector.customer.binding"].search(
+            [
+                ("connector_id", "=", self.id),
+                ("external_customer_id", "=", row["external_customer_id"]),
+            ],
+            limit=1,
+        )
+
+    @api.private
+    def _collection_bind_customer_row(self, row):
+        """Bind one listed customer row to a partner and return the partner.
+
+        The partner is the one commercial partner with the row's VAT that no
+        other customer of this connector is bound to; with none, a new partner
+        is created, so a second customer sharing a DNI gets its own partner.
+        """
+        self.ensure_one()
+        identification = str(row.get("identification") or "").strip()
         Binding = self.env["collection.connector.customer.binding"]
         try:
             with self.env.cr.savepoint():
-                if partners:
-                    partner = partners
-                else:
-                    partner = self.company_id._collection_create_partners(
-                        [
-                            {
-                                "name": row.get("name") or identification,
-                                "vat": identification,
-                                "company_id": self.company_id.id,
-                                "customer_rank": 1,
-                            }
-                        ]
+                partners = self._collection_commercial_partners_by_cuit(
+                    identification
+                ).filtered(
+                    lambda partner: (
+                        not Binding.search_count(
+                            [
+                                ("connector_id", "=", self.id),
+                                ("partner_id", "=", partner.id),
+                            ],
+                            limit=1,
+                        )
                     )
+                )
+                if len(partners) > 1:
+                    raise UserError(_("The requested customer is not available."))
+                partner = partners or self.company_id._collection_create_partners(
+                    [
+                        {
+                            "name": row.get("name") or identification,
+                            "vat": identification,
+                            "company_id": self.company_id.id,
+                            "customer_rank": 1,
+                        }
+                    ]
+                )
                 Binding.create(
                     {
                         "connector_id": self.id,
-                        "external_customer_id": row.get("external_customer_id") or "",
+                        "external_customer_id": row["external_customer_id"],
                         "identification": identification,
                         "partner_id": partner.id,
                         "customer_code": row.get("customer_code") or False,
@@ -238,18 +290,11 @@ class CollectionConnector(models.Model):
                 return partner
         except UniqueViolation:
             Binding.invalidate_model()
-            binding = Binding.search(
-                [
-                    ("connector_id", "=", self.id),
-                    ("identification", "=", identification),
-                ],
-                limit=1,
-            )
+            binding = self._collection_row_binding(row)
             if binding:
                 return binding.partner_id
-            # Another binding constraint (the partner or the external id is
-            # already bound under another identification): never leak the
-            # database error.
+            # Another binding constraint (the partner is already bound to
+            # another customer): never leak the database error.
             raise UserError(_("The requested customer is not available.")) from None
 
     @api.private

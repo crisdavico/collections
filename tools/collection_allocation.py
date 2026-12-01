@@ -14,6 +14,7 @@ from odoo.exceptions import UserError
 from odoo.fields import Command
 from odoo.tools import SQL
 
+from odoo.addons.collection.customer_match import matches_customer_query
 from odoo.addons.collection.models.collection_common import (
     SELLER_SHEET_STATES,
     privileged,
@@ -107,7 +108,10 @@ _CREATE_COLLECTION_ALLOCATION_SCHEMA = {
         "customer_identification": {
             "type": "string",
             "minLength": 1,
-            "description": "Customer identification from the connector binding.",
+            "description": (
+                "Customer CUIT, customer code, or the numeric part of the code "
+                "when only one of this seller's customers has that number."
+            ),
         },
         "request_id": {
             "type": "string",
@@ -649,15 +653,21 @@ class CollectionAllocationMixin(models.AbstractModel):
     @api.model
     @api.private
     def _collection_identification_names(self, identification: str, partner) -> bool:
-        """Return whether a customer binding maps ``identification`` to ``partner``."""
-        return bool(
-            self.env["collection.connector.customer.binding"].search_count(
-                [
-                    ("partner_id", "=", partner.id),
-                    ("identification", "=", identification),
-                ],
-                limit=1,
+        """Return whether ``identification`` selects a customer bound to ``partner``.
+
+        It matches as the read tools do: the bound customer's code, CUIT or DNI.
+        """
+        bindings = self.env["collection.connector.customer.binding"].search(
+            [("partner_id", "=", partner.id)]
+        )
+        return any(
+            matches_customer_query(
+                binding.identification, binding.customer_code, identification
             )
+            or matches_customer_query(
+                binding.identification, binding.external_customer_id, identification
+            )
+            for binding in bindings
         )
 
     @api.model
@@ -789,21 +799,19 @@ class CollectionAllocationMixin(models.AbstractModel):
 
     @api.model
     @api.private
-    def _collection_identification_binding(self, identification: str):
-        """Return the active connector and the customer binding of identification."""
+    def _collection_identification_binding(self, identification: str, seller):
+        """Return the active connector and the binding of the seller's customer.
+
+        ``identification`` selects the customer as the read tools do (code, CUIT
+        or DNI); an ambiguous or unbound one has no binding.
+        """
         connector = self.env.company._collection_active_connector()
-        binding = self.env["collection.connector.customer.binding"].search(
-            [
-                ("connector_id", "=", connector.id),
-                ("identification", "=", identification),
-            ],
-            limit=1,
-        )
+        binding = connector._collection_customer_binding(seller.id, identification)
         return connector, binding
 
     @api.model
     @api.private
-    def _collection_check_voucher_customer(self, vouchers, identification: str):
+    def _collection_check_voucher_customer(self, vouchers, identification: str, seller):
         """Name the seller's own vouchers already loaded for another customer.
 
         Runs after the seller gate, so it only names vouchers the seller owns. An
@@ -811,7 +819,9 @@ class CollectionAllocationMixin(models.AbstractModel):
         """
         if not vouchers:
             return
-        _connector, binding = self._collection_identification_binding(identification)
+        _connector, binding = self._collection_identification_binding(
+            identification, seller
+        )
         if not binding:
             return
         others = vouchers.filtered(lambda v: v.partner_id != binding.partner_id)
@@ -832,7 +842,9 @@ class CollectionAllocationMixin(models.AbstractModel):
     @api.private
     def _collection_allocation_bound_partner(self, identification: str, vouchers):
         """Assert identification resolves to the voucher partner; never sudo."""
-        connector, binding = self._collection_identification_binding(identification)
+        connector, binding = self._collection_identification_binding(
+            identification, vouchers.seller_id
+        )
         if not binding:
             raise UserError(_("The requested customer is not available."))
         if binding.partner_id != vouchers.partner_id:
@@ -977,7 +989,7 @@ class CollectionAllocationMixin(models.AbstractModel):
         classified = self._collection_classify_visible(
             existing_docs, document_ids, seller, payment_vals_list
         )
-        self._collection_check_voucher_customer(existing_docs, identification)
+        self._collection_check_voucher_customer(existing_docs, identification, seller)
         sidecars: list[tuple[str, bytes] | None] | None = None
         provenances: list[dict[str, Any] | None] | None = None
         new_vals_list: list[dict[str, Any]] = []

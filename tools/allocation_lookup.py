@@ -18,7 +18,10 @@ _GET_COLLECTION_ALLOCATION_SCHEMA = {
         "customer_identification": {
             "type": "string",
             "minLength": 1,
-            "description": "Customer identification from the connector binding.",
+            "description": (
+                "Customer CUIT, customer code, or the numeric part of the code "
+                "when only one of this seller's customers has that number."
+            ),
         },
     },
     "required": ["seller_id", "customer_identification"],
@@ -67,13 +70,7 @@ class CollectionAllocationLookupMixin(models.AbstractModel):
             raise UserError(_("This seller has more than one open collection sheet."))
         if not opens or not identification:
             return dict(_NULL_ALLOCATION)
-        binding = self.env["collection.connector.customer.binding"].search(
-            [
-                ("connector_id", "=", connector.id),
-                ("identification", "=", identification),
-            ],
-            limit=1,
-        )
+        binding = connector._collection_customer_binding(seller.id, identification)
         if not binding:
             return dict(_NULL_ALLOCATION)
         allocation = self.env["collection.allocation"].search(

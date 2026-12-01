@@ -18,6 +18,7 @@ from odoo.addons.collection.tools.collection_voucher import _DOCUMENT_TYPES
 from odoo.addons.muk_mcp.core.tool import get_tool_index
 
 from .common_connector import (
+    TEST_CUSTOMERS,
     TEST_INVOICES,
     confirm_sheet,
     install_bound_test_connector,
@@ -103,6 +104,49 @@ INVOICE_OPEN = {
     "balance": 50.0,
     "state": "open",
 }
+
+
+SHARED_DNI = "99000001"
+TWIN_CUSTOMERS = (
+    {
+        "id": "TW0001",
+        "seller_id": "ext-bound",
+        "name": "TWIN CUSTOMER A",
+        "identification": SHARED_DNI,
+        "customer_code": "TW0001",
+        "active": 1,
+    },
+    {
+        "id": "TW-02",
+        "seller_id": "ext-bound",
+        "name": "TWIN CUSTOMER B",
+        "identification": SHARED_DNI,
+        "customer_code": "TW-02",
+        "active": 1,
+    },
+)
+TWIN_INVOICES = (
+    {
+        "id": "inv-tw0001",
+        "customer_id": "TW0001",
+        "number": "B-0001",
+        "issue_date": "2026-11-01",
+        "due_date": "2026-11-20",
+        "amount": 70.0,
+        "balance": 70.0,
+        "state": "overdue",
+    },
+    {
+        "id": "inv-tw02",
+        "customer_id": "TW-02",
+        "number": "B-0002",
+        "issue_date": "2026-11-02",
+        "due_date": "2026-12-20",
+        "amount": 30.0,
+        "balance": 30.0,
+        "state": "open",
+    },
+)
 
 
 class TestCollectionMcpAllocation(TransactionCase):
@@ -1302,6 +1346,81 @@ class TestCollectionMcpAllocation(TransactionCase):
         self.assertEqual(binding.partner_id, allocation.partner_id)
         self.assertEqual(allocation.voucher_ids.partner_id, allocation.partner_id)
 
+    def test_writes_by_customer_code_when_customers_share_an_identification(self):
+        """Prod TW0001: each code MUST write to its customer; the DNI is ambiguous."""
+        context = {
+            "collection_test_customers": [*TEST_CUSTOMERS, *TWIN_CUSTOMERS],
+            "collection_test_invoices": [*TEST_INVOICES, *TWIN_INVOICES],
+        }
+
+        def application(invoice, amount):
+            return {
+                "external_document_id": invoice["id"],
+                "number": invoice["number"],
+                "balance_seen": invoice["balance"],
+                "amount_applied": amount,
+            }
+
+        ng_payload = self._payload(
+            [self._payment(70.0)],
+            [application(TWIN_INVOICES[0], 70.0)],
+            customer_identification="TW0001",
+            request_id="req-tw0001",
+        )
+        ng = self._call(ng_payload, context=context)
+        vc = self._call(
+            self._payload(
+                [self._payment(30.0)],
+                [application(TWIN_INVOICES[1], 30.0)],
+                customer_identification="tw-02",
+                request_id="req-vc25",
+            ),
+            context=context,
+        )
+        Allocation = self.env["collection.allocation"]
+        ng_allocation = Allocation.browse(ng["allocation"]["id"])
+        vc_allocation = Allocation.browse(vc["allocation"]["id"])
+        self.assertNotEqual(ng_allocation.partner_id, vc_allocation.partner_id)
+        self.assertEqual(ng_allocation.partner_id.name, "TWIN CUSTOMER A")
+        self.assertEqual(vc_allocation.partner_id.name, "TWIN CUSTOMER B")
+        self.assertEqual(
+            set((ng_allocation | vc_allocation).partner_id.mapped("vat")),
+            {SHARED_DNI},
+        )
+        self.assertEqual(ng_allocation.total_applied, 70.0)
+        self.assertEqual(vc_allocation.total_applied, 30.0)
+        Binding = self.env["collection.connector.customer.binding"]
+        self.assertEqual(
+            Binding.search([("external_customer_id", "=", "TW0001")]).partner_id,
+            ng_allocation.partner_id,
+        )
+
+        replay = self._call(ng_payload, context=context)
+        self.assertEqual(replay["allocation"]["id"], ng_allocation.id)
+        self.assertEqual(ng_allocation.revision, 1)
+
+        env = self.env(user=self.internal_user)
+        env = env(context={**env.context, **context})
+        text, _info = self.tool_model._call(
+            "get_collection_allocation",
+            {"seller_id": self.seller.id, "customer_identification": "TW0001"},
+            env,
+        )
+        self.assertEqual(json.loads(text)["allocation"]["id"], ng_allocation.id)
+
+        before = self._counts()
+        with self.assertRaises(UserError):
+            self._call(
+                self._payload(
+                    [self._payment(10.0)],
+                    [],
+                    customer_identification=SHARED_DNI,
+                    request_id="req-shared-dni",
+                ),
+                context=context,
+            )
+        self.assertEqual(self._counts(), before)
+
     def test_amend_superset_bumps_revision(self):
         """SUPERSET voucher set MUST amend revision+1 and link the new voucher."""
         first_payment = self._payment(100.0)
@@ -2197,8 +2316,9 @@ class TestCollectionMcpAllocation(TransactionCase):
         self.assertEqual(invoice.value_ids.amount, 40.0)
         self.assertEqual(quotation.value_ids.amount, 60.0)
         overdue = allocation.line_ids.filtered(
-            lambda line: line.external_invoice_id
-            == INVOICE_OVERDUE["external_invoice_id"]
+            lambda line: (
+                line.external_invoice_id == INVOICE_OVERDUE["external_invoice_id"]
+            )
         )
         self.assertEqual(overdue.amount_applied, 40.0)
         self.assertEqual(overdue.document_kind, "invoice")
@@ -2474,8 +2594,9 @@ class TestCollectionMcpAllocation(TransactionCase):
         self.assertAlmostEqual(allocation.total_vouchers, 100.0, places=2)
         self.assertAlmostEqual(allocation.total_applied, 100.0, places=2)
         overdue = allocation.line_ids.filtered(
-            lambda line: line.external_invoice_id
-            == INVOICE_OVERDUE["external_invoice_id"]
+            lambda line: (
+                line.external_invoice_id == INVOICE_OVERDUE["external_invoice_id"]
+            )
         )
         self.assertEqual(overdue.amount_applied, 100.0)
 

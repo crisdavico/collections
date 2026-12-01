@@ -156,7 +156,13 @@ class TestCollectionAllocation(TransactionCase):
             records.write({"state": "validated_collections"})
         return records
 
-    def _bind_erp_customer(self, partner, seller, identification=ERP_CUSTOMER_IDENT):
+    def _bind_erp_customer(
+        self,
+        partner,
+        seller,
+        identification=ERP_CUSTOMER_IDENT,
+        customer_code="C-BOUND-1",
+    ):
         install_test_connector_type(self)
         connector = install_bound_test_connector(self, seller)
         Binding = self.env["collection.connector.customer.binding"]
@@ -175,7 +181,7 @@ class TestCollectionAllocation(TransactionCase):
                 "external_customer_id": f"cust-{partner.id}",
                 "identification": identification,
                 "partner_id": partner.id,
-                "customer_code": "C-BOUND-1",
+                "customer_code": customer_code,
             }
         )
         return connector, binding
@@ -869,6 +875,48 @@ class TestCollectionAllocation(TransactionCase):
             self.assertTrue(row["invoice_number"])
             self.assertGreater(row["invoice_balance"], 0.0)
 
+    def test_prepare_customer_debt_lines_reads_the_bound_code(self):
+        """Customers sharing a DNI MUST each read their own debt, by code."""
+        seller = self._seller()
+        partner = dummy_customer_partner(self.env, customer="ALLOC-TWIN")
+        sheet = self._create_sheet(seller_id=seller.id)
+        self._bind_erp_customer(
+            partner, seller, identification="99000001", customer_code="TW0001"
+        )
+        twins = [
+            {
+                "id": code,
+                "seller_id": "ext-bound",
+                "name": code,
+                "identification": "99000001",
+                "customer_code": code,
+                "active": 1,
+            }
+            for code in ("TW0001", "TW-02")
+        ]
+        invoices = [
+            {
+                "id": f"inv-{code}",
+                "customer_id": code,
+                "number": code,
+                "issue_date": "2026-11-01",
+                "due_date": "2026-12-01",
+                "amount": 10.0,
+                "balance": 10.0,
+                "state": "open",
+            }
+            for code in ("TW0001", "TW-02")
+        ]
+        context = {
+            "collection_test_customers": twins,
+            "collection_test_invoices": invoices,
+        }
+        Allocation = self.env["collection.allocation"].with_context(**context)
+        rows = Allocation._prepare_customer_debt_lines(
+            sheet.with_context(**context), partner
+        )
+        self.assertEqual([row["external_invoice_id"] for row in rows], ["inv-TW0001"])
+
     def test_prepare_customer_debt_lines_empty_without_connector(self):
         """Missing connector MUST yield empty lines and MUST NOT raise UserError."""
         seller = self._seller()
@@ -895,7 +943,12 @@ class TestCollectionAllocation(TransactionCase):
         seller = self._seller()
         partner = dummy_customer_partner(self.env, customer="ALLOC-ERP-ERR")
         sheet = self._create_sheet(seller_id=seller.id)
-        self._bind_erp_customer(partner, seller, identification="NO-SUCH-CUSTOMER")
+        self._bind_erp_customer(
+            partner,
+            seller,
+            identification="NO-SUCH-CUSTOMER",
+            customer_code="NO-SUCH-CODE",
+        )
         Allocation = self.env["collection.allocation"]
         rows = Allocation._prepare_customer_debt_lines(sheet, partner)
         self.assertEqual(rows, [])
