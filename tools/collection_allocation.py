@@ -644,7 +644,7 @@ class CollectionAllocationMixin(models.AbstractModel):
             or recorded.get("content_hash")
             != self._collection_allocation_content_hash(vouchers, receipt_rows)
             or not self._collection_identification_names(
-                identification, allocation.partner_id
+                identification, allocation.partner_id, recorded
             )
         ):
             raise self._collection_allocation_conflict_error()
@@ -652,11 +652,19 @@ class CollectionAllocationMixin(models.AbstractModel):
 
     @api.model
     @api.private
-    def _collection_identification_names(self, identification: str, partner) -> bool:
-        """Return whether ``identification`` selects a customer bound to ``partner``.
+    def _collection_identification_names(
+        self, identification: str, partner, recorded: dict[str, Any]
+    ) -> bool:
+        """Return whether a replay names the customer its request wrote for.
 
-        It matches as the read tools do: the bound customer's code, CUIT or DNI.
+        A request records the identification it was written with, so its replay
+        needs that same one (a DNI two customers share never replays a code's
+        request); no adapter is called. An older entry without it falls back to
+        the bindings of ``partner``.
         """
+        written = recorded.get("customer_identification")
+        if written is not None:
+            return str(written).casefold() == identification.casefold()
         bindings = self.env["collection.connector.customer.binding"].search(
             [("partner_id", "=", partner.id)]
         )
@@ -943,7 +951,7 @@ class CollectionAllocationMixin(models.AbstractModel):
     @api.model
     @api.private
     def _collection_allocation_record_request(
-        self, allocation, request_id: str, content_hash: str
+        self, allocation, request_id: str, content_hash: str, identification: str
     ) -> dict[str, Any]:
         """Record what ``request_id`` wrote on the allocation; return the entry.
 
@@ -956,6 +964,7 @@ class CollectionAllocationMixin(models.AbstractModel):
             "total_vouchers": allocation.total_vouchers,
             "total_applied": allocation.total_applied,
             "residual": allocation.residual,
+            "customer_identification": identification,
         }
         with privileged("collection_allocation_request"):
             allocation.write(
@@ -1102,7 +1111,7 @@ class CollectionAllocationMixin(models.AbstractModel):
                     }
                 )
             recorded = self._collection_allocation_record_request(
-                allocation, request_id, content_hash
+                allocation, request_id, content_hash, identification
             )
             self._collection_allocation_rebuild_receipts(
                 allocation, vouchers, receipt_rows

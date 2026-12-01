@@ -1398,6 +1398,12 @@ class TestCollectionMcpAllocation(TransactionCase):
         replay = self._call(ng_payload, context=context)
         self.assertEqual(replay["allocation"]["id"], ng_allocation.id)
         self.assertEqual(ng_allocation.revision, 1)
+        before_replay = self._counts()
+        with self.assertRaises(UserError):
+            self._call(
+                {**ng_payload, "customer_identification": SHARED_DNI}, context=context
+            )
+        self.assertEqual(self._counts(), before_replay)
 
         env = self.env(user=self.internal_user)
         env = env(context={**env.context, **context})

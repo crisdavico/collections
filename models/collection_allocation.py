@@ -261,16 +261,22 @@ class CollectionAllocation(models.Model):
         )
         if not binding:
             return None
-        try:
-            # The code names this one customer; a DNI two customers share does not.
-            return connector.with_company(company).get_customer_debt(
-                sheet.seller_id.id,
-                binding.customer_code or binding.identification,
-            )
-        except ConnectorDataStaleError:
-            raise
-        except UserError:
-            return None
+        # The code names this one customer where a DNI two customers share does
+        # not; an all-digit code that also ends another code falls back to the
+        # identification.
+        queries = dict.fromkeys(
+            query for query in (binding.customer_code, binding.identification) if query
+        )
+        for query in queries:
+            try:
+                return connector.with_company(company).get_customer_debt(
+                    sheet.seller_id.id, query
+                )
+            except ConnectorDataStaleError:
+                raise
+            except UserError:
+                continue
+        return None
 
     @api.model
     @api.private

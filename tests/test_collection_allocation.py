@@ -917,6 +917,48 @@ class TestCollectionAllocation(TransactionCase):
         )
         self.assertEqual([row["external_invoice_id"] for row in rows], ["inv-TW0001"])
 
+    def test_prepare_customer_debt_lines_falls_back_to_the_identification(self):
+        """A code that also selects another customer MUST read by the CUIT."""
+        seller = self._seller()
+        partner = dummy_customer_partner(self.env, customer="ALLOC-DIGITS")
+        sheet = self._create_sheet(seller_id=seller.id)
+        self._bind_erp_customer(
+            partner, seller, identification="20-44444444-4", customer_code="123"
+        )
+        customers = [
+            {
+                "id": code,
+                "seller_id": "ext-bound",
+                "name": code,
+                "identification": cuit,
+                "customer_code": code,
+                "active": 1,
+            }
+            for code, cuit in (("123", "20-44444444-4"), ("NS0123", "20-55555555-5"))
+        ]
+        invoices = [
+            {
+                "id": f"inv-{code}",
+                "customer_id": code,
+                "number": code,
+                "issue_date": "2026-11-01",
+                "due_date": "2026-12-01",
+                "amount": 10.0,
+                "balance": 10.0,
+                "state": "open",
+            }
+            for code in ("123", "NS0123")
+        ]
+        context = {
+            "collection_test_customers": customers,
+            "collection_test_invoices": invoices,
+        }
+        Allocation = self.env["collection.allocation"].with_context(**context)
+        rows = Allocation._prepare_customer_debt_lines(
+            sheet.with_context(**context), partner
+        )
+        self.assertEqual([row["external_invoice_id"] for row in rows], ["inv-123"])
+
     def test_prepare_customer_debt_lines_empty_without_connector(self):
         """Missing connector MUST yield empty lines and MUST NOT raise UserError."""
         seller = self._seller()
