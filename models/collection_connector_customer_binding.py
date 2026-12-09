@@ -58,21 +58,29 @@ class CollectionConnectorCustomerBinding(models.Model):
         """
         self.flush_model(["partner_id", "customer_code"])
         self.env["res.partner"].flush_model(["ref"])
+        # Trimmed like str.strip(): every leading and trailing whitespace
+        # character (spaces, tabs, newlines), as partner creation trims it.
         self.env.cr.execute(
-            """
-            WITH codes AS (
-                SELECT partner_id, MIN(btrim(customer_code)) AS code
+            r"""
+            WITH trimmed AS (
+                SELECT partner_id,
+                       regexp_replace(customer_code, '^\s+|\s+$', '', 'g') AS code
                   FROM collection_connector_customer_binding
-                 WHERE btrim(COALESCE(customer_code, '')) <> ''
+                 WHERE customer_code IS NOT NULL
+            ),
+            codes AS (
+                SELECT partner_id, MIN(code) AS code
+                  FROM trimmed
+                 WHERE code <> ''
                  GROUP BY partner_id
-                HAVING COUNT(DISTINCT btrim(customer_code)) = 1
+                HAVING COUNT(DISTINCT code) = 1
             )
             UPDATE res_partner partner
                SET ref = codes.code,
                    write_date = (now() AT TIME ZONE 'UTC')
               FROM codes
              WHERE partner.id = codes.partner_id
-               AND btrim(COALESCE(partner.ref, '')) = ''
+               AND COALESCE(partner.ref, '') !~ '\S'
          RETURNING partner.id
             """
         )

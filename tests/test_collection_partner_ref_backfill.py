@@ -113,6 +113,20 @@ class TestCollectionPartnerRefBackfill(TransactionCase):
         self.assertEqual(self._backfill(), 1)
         self.assertEqual(partner.ref, "KR0011")
 
+    def test_tab_and_newline_padding_is_trimmed(self):
+        """Tabs and newlines around a code MUST be trimmed like spaces."""
+        partner = self._partner("Codigo Con Tabulacion")
+        self._bind(partner, "\tKR0012\n")
+        self._bind(partner, "KR0012", connector=self.other_connector)
+        tab_only = self._partner("Solo Tabulacion")
+        self._bind(tab_only, "\t\n")
+        tab_ref = self._partner("Ref Con Tabulacion", ref="\t")
+        self._bind(tab_ref, "KR0013")
+        self.assertEqual(self._backfill(), 2)
+        self.assertEqual(partner.ref, "KR0012")
+        self.assertFalse(tab_only.ref)
+        self.assertEqual(tab_ref.ref, "KR0013")
+
     def test_unbound_partner_is_untouched(self):
         """A partner without customer bindings MUST keep its empty ``ref``."""
         partner = self._partner("Sin Vinculo")
