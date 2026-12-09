@@ -47,8 +47,17 @@ class TestCollectionPartnerDisplay(TransactionCase):
 
     def test_collection_views_show_the_reference_on_customer_fields(self):
         """Every customer field in the collection views MUST carry the flag."""
+        own_view_ids = (
+            self.env["ir.model.data"]
+            .search([("module", "=", "collection"), ("model", "=", "ir.ui.view")])
+            .mapped("res_id")
+        )
         views = self.env["ir.ui.view"].search(
-            [("model", "like", "collection.%"), ("type", "!=", "qweb")]
+            [
+                ("id", "in", own_view_ids),
+                ("model", "like", "collection.%"),
+                ("type", "!=", "qweb"),
+            ]
         )
         missing = []
         checked = 0

@@ -51,7 +51,8 @@ class CollectionConnectorCustomerBinding(models.Model):
         """Give bound customers without a reference their customer code.
 
         Only a partner whose ``ref`` is empty or blank is written, and only
-        when every customer binding with a code agrees on one code: a partner
+        when every customer binding with a code agrees on one code once
+        trimmed (the trimmed code is what is written): a partner
         bound under two different codes is left for a person to decide.
         Returns how many partners were written; a second run writes none.
         """
@@ -60,11 +61,11 @@ class CollectionConnectorCustomerBinding(models.Model):
         self.env.cr.execute(
             """
             WITH codes AS (
-                SELECT partner_id, MIN(customer_code) AS code
+                SELECT partner_id, MIN(btrim(customer_code)) AS code
                   FROM collection_connector_customer_binding
                  WHERE btrim(COALESCE(customer_code, '')) <> ''
                  GROUP BY partner_id
-                HAVING COUNT(DISTINCT customer_code) = 1
+                HAVING COUNT(DISTINCT btrim(customer_code)) = 1
             )
             UPDATE res_partner partner
                SET ref = codes.code,

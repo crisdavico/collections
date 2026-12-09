@@ -287,7 +287,7 @@ class CollectionConnector(models.Model):
                         {
                             "name": row.get("name") or identification,
                             "vat": identification,
-                            "ref": row.get("customer_code") or False,
+                            "ref": str(row.get("customer_code") or "").strip() or False,
                             "company_id": self.company_id.id,
                             "customer_rank": 1,
                         }

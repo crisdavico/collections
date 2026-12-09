@@ -98,6 +98,21 @@ class TestCollectionPartnerRefBackfill(TransactionCase):
         self.assertEqual(self._backfill(), 1)
         self.assertEqual(partner.ref, "KR0009")
 
+    def test_padded_code_is_trimmed(self):
+        """A padded customer code MUST be written to ``ref`` trimmed."""
+        partner = self._partner("Codigo Con Espacios")
+        self._bind(partner, " KR0010  ")
+        self.assertEqual(self._backfill(), 1)
+        self.assertEqual(partner.ref, "KR0010")
+
+    def test_codes_differing_only_by_padding_agree(self):
+        """Codes equal once trimmed MUST count as one code."""
+        partner = self._partner("Mismo Codigo Con Espacios")
+        self._bind(partner, "KR0011")
+        self._bind(partner, "KR0011 ", connector=self.other_connector)
+        self.assertEqual(self._backfill(), 1)
+        self.assertEqual(partner.ref, "KR0011")
+
     def test_unbound_partner_is_untouched(self):
         """A partner without customer bindings MUST keep its empty ``ref``."""
         partner = self._partner("Sin Vinculo")

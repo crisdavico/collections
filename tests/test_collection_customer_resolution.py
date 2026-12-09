@@ -298,6 +298,26 @@ class TestCollectionCustomerResolution(TransactionCase):
         self.assertNotIn("sudo()", resolve_source)
         self.assertNotIn(".sudo(", resolve_source)
 
+    def _bind_row(self, code, external_id, identification):
+        return self.connector._collection_bind_customer_row(
+            {
+                "external_customer_id": external_id,
+                "identification": identification,
+                "name": f"Row {external_id}",
+                "customer_code": code,
+            }
+        )
+
+    def test_created_partner_ref_is_the_trimmed_code(self):
+        """A padded customer code MUST become a trimmed ``ref``."""
+        partner = self._bind_row("  PAD-01  ", "ext-pad-01", "27999888701")
+        self.assertEqual(partner.ref, "PAD-01")
+
+    def test_blank_code_creates_partner_without_ref(self):
+        """A whitespace-only customer code MUST leave ``ref`` empty."""
+        partner = self._bind_row("   ", "ext-pad-02", "27999888702")
+        self.assertFalse(partner.ref)
+
     def test_cuit_digits_match_whatever_the_stored_format(self):
         """VAT matching MUST compare CUIT digits, not the exact string.
 
