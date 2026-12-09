@@ -719,6 +719,7 @@ class CollectionVoucher(models.Model):
         """
         if "partner_id" not in vals or not self:
             return vals, None
+        self.ensure_one()
         new_partner_id = record_id(vals.get("partner_id")) or False
         values = self.receipt_value_ids
         if (
@@ -805,7 +806,7 @@ class CollectionVoucher(models.Model):
                 amount = min(currency.round(applied - funded), free)
                 if currency.compare_amounts(amount, 0.0) <= 0:
                     continue
-                receipt = allocation._receipt_get_or_create(kind)
+                receipt = self._partner_move_receipt(allocation, kind)
                 Value._grow_voucher_amount(receipt, self, amount)
                 free = currency.round(free - amount)
             if currency.compare_amounts(free, 0.0) > 0:
@@ -813,8 +814,27 @@ class CollectionVoucher(models.Model):
                 kind = (
                     debt_kinds.pop() if len(debt_kinds) == 1 else plan["surplus_kind"]
                 )
-                receipt = allocation._receipt_get_or_create(kind)
+                receipt = self._partner_move_receipt(allocation, kind)
                 Value._grow_voucher_amount(receipt, self, free)
+
+    @api.private
+    def _partner_move_receipt(self, allocation, kind):
+        """The receipt of ``kind`` that takes moved money; never an issued one.
+
+        A Reset to Open keeps issued receipts, so the new customer's allocation
+        may hold one on an open sheet, and creating a value checks no state.
+        """
+        self.ensure_one()
+        receipt = allocation._receipt_get_or_create(kind)
+        if receipt.state == "issued":
+            raise UserError(
+                _(
+                    "Voucher %s cannot move its money to an issued collection "
+                    "receipt of its new customer.",
+                    self.name,
+                )
+            )
+        return receipt
 
     @api.private
     def _cash_replacers_entering_validated_collections(self, vals):

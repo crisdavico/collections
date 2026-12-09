@@ -4117,6 +4117,16 @@ msgstr "Comprobante"
 #. odoo-python
 #: code:addons/collection/models/collection_voucher.py:0
 msgid ""
+"Voucher %s cannot move its money to an issued collection receipt of its new "
+"customer."
+msgstr ""
+"El comprobante %s no puede mover su dinero a un recibo de cobranza emitido "
+"de su nuevo cliente."
+
+#. module: collection
+#. odoo-python
+#: code:addons/collection/models/collection_voucher.py:0
+msgid ""
 "Voucher %s has money on an issued collection receipt, so its customer cannot"
 " change."
 msgstr ""

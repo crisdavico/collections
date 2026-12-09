@@ -3867,6 +3867,14 @@ msgstr ""
 #. odoo-python
 #: code:addons/collection/models/collection_voucher.py:0
 msgid ""
+"Voucher %s cannot move its money to an issued collection receipt of its new "
+"customer."
+msgstr ""
+
+#. module: collection
+#. odoo-python
+#: code:addons/collection/models/collection_voucher.py:0
+msgid ""
 "Voucher %s has money on an issued collection receipt, so its customer cannot"
 " change."
 msgstr ""

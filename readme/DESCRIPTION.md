@@ -19,23 +19,24 @@ removed, the voucher joins the new customer's allocation on the sheet, and that
 allocation's receipts get the money, first what each kind applies without receipt money
 (invoice, then quotation), the rest on account to the only kind of debt the new customer
 has, or, with debt of both kinds or none, to the kind the voucher held most of. Without
-an allocation for the new customer the money stays free; money on an issued receipt or
-in a cash swap refuses the change, and an allocated voucher without receipt values still
-has to leave its allocation first. Collection sheets group a seller's vouchers through
-`open` → Seller Close → `submitted` (Submitted by Seller; PDF Rendida) → Confirm →
-`proposal` → Close → `closed`. Submitted, Proposal, or Closed sheets may Cancel to
-`cancelled`; Reinstate brings a `cancelled` sheet back to `submitted`. A Collections
-User can Reset to Open from any later state: receipts and allocations go back to draft,
-the ERP mark is cleared, the seller commission is removed and the declaration cleared,
-so the sheet can be corrected, amended by the agent or deleted. It is refused while the
-seller has another open sheet, and on a sheet marked Entered in the ERP it needs a
-Collections Manager. Sheets have their own chatter and activities. The sheet form
-notebook is Allocations, Vouchers, and Debt. Operators print a Planilla de Cobranza from
-a sheet: bound Print PDF (`qweb-pdf`, A4 portrait, no company letterhead or printed
-date) and header Collection Sheet XLSX share `_collection_report_data()`; the workbook
-never turns typed text into a formula or a link. Its Saldo column is what earlier sheets
-left open on each document (the real open amount below, over sheets with a lower id),
-not the gross ERP balance. Sheet recon inputs are `commission_percent` (0–100) and
+an allocation for the new customer the money stays free; money on an issued receipt, an
+issued receipt of the new customer that would take it, or a cash swap refuses the
+change, and an allocated voucher without receipt values still has to leave its
+allocation first. Collection sheets group a seller's vouchers through `open` → Seller
+Close → `submitted` (Submitted by Seller; PDF Rendida) → Confirm → `proposal` → Close →
+`closed`. Submitted, Proposal, or Closed sheets may Cancel to `cancelled`; Reinstate
+brings a `cancelled` sheet back to `submitted`. A Collections User can Reset to Open
+from any later state: receipts and allocations go back to draft, the ERP mark is
+cleared, the seller commission is removed and the declaration cleared, so the sheet can
+be corrected, amended by the agent or deleted. It is refused while the seller has
+another open sheet, and on a sheet marked Entered in the ERP it needs a Collections
+Manager. Sheets have their own chatter and activities. The sheet form notebook is
+Allocations, Vouchers, and Debt. Operators print a Planilla de Cobranza from a sheet:
+bound Print PDF (`qweb-pdf`, A4 portrait, no company letterhead or printed date) and
+header Collection Sheet XLSX share `_collection_report_data()`; the workbook never turns
+typed text into a formula or a link. Its Saldo column is what earlier sheets left open
+on each document (the real open amount below, over sheets with a lower id), not the
+gross ERP balance. Sheet recon inputs are `commission_percent` (0–100) and
 `commission_withheld` (frozen while closed or cancelled; never negative); `cash_on_hand`
 (Cash to Administration) is derived, not typed: cash vouchers minus `seller_deposit`
 vouchers minus `commission_withheld`. Allocation lines carry required `document_kind`

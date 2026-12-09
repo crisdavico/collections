@@ -144,6 +144,39 @@ class TestCollectionVoucherPartnerMove(TransactionCase):
             [("MOVE-OLD", "invoice", 60.0), ("MOVE-OLD", "quotation", 40.0)],
         )
 
+    def test_partner_change_refused_when_the_new_receipt_is_issued(self):
+        """The new customer's issued receipt never takes money: refused."""
+        # No gap left (30 applied, 30 funded): all 100 would land on the
+        # issued quotation in one new value, which nothing else would stop.
+        self.new_allocation.line_ids.amount_applied = 30.0
+        with privileged("collection_receipt_issuing"):
+            self.new_quotation.write(
+                {"state": "issued", "external_receipt_id": "ERP-MOVE-NEW"}
+            )
+        with self.assertRaises(UserError) as err:
+            self.voucher.partner_id = self.new_partner
+        self.assertIn("issued collection receipt", str(err.exception))
+        self.assertEqual(self.voucher.partner_id, self.old_partner)
+        self.assertEqual(
+            self._voucher_money(),
+            [("MOVE-OLD", "invoice", 60.0), ("MOVE-OLD", "quotation", 40.0)],
+        )
+        self.assertEqual(
+            self._voucher_money(self.other_voucher), [("MOVE-NEW", "quotation", 30.0)]
+        )
+
+    def test_batch_partner_change_moves_each_voucher(self):
+        """A batch write moves every voucher's money, one voucher at a time."""
+        second = self._create_voucher(
+            self.old_partner, self.sheet, amount=10.0, document_id="MOVE-V2"
+        )
+        self.old_allocation.voucher_ids = [(4, second.id)]
+        self._create_value(self.old_invoice, second, 10.0)
+        (self.voucher | second).write({"partner_id": self.new_partner.id})
+        self.assertEqual(self._voucher_money(), [("MOVE-NEW", "quotation", 100.0)])
+        self.assertEqual(self._voucher_money(second), [("MOVE-NEW", "quotation", 10.0)])
+        self.assertEqual((self.voucher | second).allocation_id, self.new_allocation)
+
     def test_partner_change_refused_in_a_cash_swap(self):
         """Swapped cash is undone through its receipts: the change is refused."""
         with privileged("collection_cash_replacement"):
