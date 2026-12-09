@@ -54,7 +54,10 @@
                                 <list>
                                     <field name="external_customer_id" />
                                     <field name="identification" />
-                                    <field name="partner_id" />
+                                    <field
+                    name="partner_id"
+                    context="{'collection_partner_ref': True}"
+                  />
                                     <field name="customer_code" optional="show" />
                                 </list>
                             </field>

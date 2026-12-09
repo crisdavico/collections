@@ -851,7 +851,8 @@ class CollectionAllocationMixin(models.AbstractModel):
                     "customer: %(documents)s. A voucher belongs to a single "
                     "customer: allocate it to that customer or leave it out.",
                     documents=", ".join(
-                        f"{voucher.document_id} ({voucher.partner_id.display_name})"
+                        f"{voucher.document_id} "
+                        f"({voucher.partner_id._collection_display_name()})"
                         for voucher in others
                     ),
                 )

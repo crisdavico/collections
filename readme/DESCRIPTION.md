@@ -142,20 +142,23 @@ draft allocation. On all-new create only, the server lazily resolves the identif
 into `partner_id`: it selects exactly one of the seller's customers as `customer_debt`
 does (customer code, CUIT or DNI) and reuses that customer's binding; an unbound
 customer is bound to the one commercial partner with those CUIT digits that no other
-customer is bound to, or to a new `res.partner`. Each ERP customer has its own partner,
-so two customers that share a DNI never share an allocation. A replay answers only the
-seller that wrote it and only with the same content: a reused `request_id` needs the
-same payments, receipts and customer, and a reused `document_id` the same seller and
-payment fields; anything else is a generic conflict. Each payment may nest `raw_ocr` and
-`seller_confirmed` (typed review fields; both omitted leaves empty provenance). MCP
-`get_seller_id` resolves `{seller_id}` from a WhatsApp/mobile among the company's
-enabled sellers. MCP `list_collection_customers` and `customer_debt` MUST NOT create
-partners. `list_collection_customers` returns `{customers}`; with an optional `query` (a
-name, CUIT, or customer code, whole or in part) it returns at most 10 matches as
-`{customers, total_matches, truncated}`, each tagged `match` `exact`, `partial`, or
-`similar`. `customer_debt` returns `{customer, summary, invoices, as_of}`: `as_of` says
-when the connector's copy of the ERP was taken, and a copy older than the connector
-allows is refused. The summary's `total_balance` is net of open credit notes
+customer is bound to, or to a new `res.partner` whose `ref` is the ERP customer code.
+Each ERP customer has its own partner, so two customers that share a DNI never share an
+allocation. Inside the collection modules (their views, the receipt proposal board, and
+their messages) a customer with a `ref` is shown as `[ref] Name`, through the
+`collection_partner_ref` context key; the rest of Odoo keeps the plain name. A replay
+answers only the seller that wrote it and only with the same content: a reused
+`request_id` needs the same payments, receipts and customer, and a reused `document_id`
+the same seller and payment fields; anything else is a generic conflict. Each payment
+may nest `raw_ocr` and `seller_confirmed` (typed review fields; both omitted leaves
+empty provenance). MCP `get_seller_id` resolves `{seller_id}` from a WhatsApp/mobile
+among the company's enabled sellers. MCP `list_collection_customers` and `customer_debt`
+MUST NOT create partners. `list_collection_customers` returns `{customers}`; with an
+optional `query` (a name, CUIT, or customer code, whole or in part) it returns at most
+10 matches as `{customers, total_matches, truncated}`, each tagged `match` `exact`,
+`partial`, or `similar`. `customer_debt` returns `{customer, summary, invoices, as_of}`:
+`as_of` says when the connector's copy of the ERP was taken, and a copy older than the
+connector allows is refused. The summary's `total_balance` is net of open credit notes
 (`gross_total`, `credit_total`, `net_total`), with `overdue_balance` and `open_balance`;
 invoice rows keep their gross `balance` and add `allocatable_balance` (the real open
 amount described above) and `in_collection` (`balance - allocatable_balance`), with

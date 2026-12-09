@@ -6,7 +6,7 @@
         <field name="arch" type="xml">
             <list string="Collection Allocations">
                 <field name="name" />
-                <field name="partner_id" />
+                <field name="partner_id" context="{'collection_partner_ref': True}" />
                 <field name="sheet_id" />
                 <field name="seller_id" />
                 <field name="company_id" optional="hide" />
@@ -26,7 +26,7 @@
         <field name="arch" type="xml">
             <search string="Search Collection Allocations">
                 <field name="name" />
-                <field name="partner_id" />
+                <field name="partner_id" context="{'collection_partner_ref': True}" />
                 <field name="sheet_id" />
                 <field name="seller_id" />
                 <field name="state" />
@@ -95,6 +95,7 @@
               />
                             <field
                 name="partner_id"
+                context="{'collection_partner_ref': True}"
                 readonly="sheet_state in ('closed', 'cancelled')"
               />
                             <field name="seller_id" />
@@ -139,7 +140,10 @@
               >
                                 <list>
                                     <field name="name" />
-                                    <field name="partner_id" />
+                                    <field
+                    name="partner_id"
+                    context="{'collection_partner_ref': True}"
+                  />
                                     <field name="state" />
                                     <field name="document_type" />
                                     <field name="amount" />
