@@ -6,7 +6,7 @@
         <field name="arch" type="xml">
             <list string="Collection Receipts">
                 <field name="document_kind" />
-                <field name="partner_id" />
+                <field name="partner_id" context="{'collection_partner_ref': True}" />
                 <field name="sheet_id" />
                 <field name="state" />
                 <field name="total_values" />
@@ -23,7 +23,7 @@
         <field name="arch" type="xml">
             <search string="Search Collection Receipts">
                 <field name="document_kind" />
-                <field name="partner_id" />
+                <field name="partner_id" context="{'collection_partner_ref': True}" />
                 <field name="sheet_id" />
                 <field name="state" />
                 <filter
@@ -67,7 +67,10 @@
                         <group>
                             <field name="allocation_id" />
                             <field name="document_kind" />
-                            <field name="partner_id" />
+                            <field
+                name="partner_id"
+                context="{'collection_partner_ref': True}"
+              />
                             <field name="sheet_id" />
                         </group>
                         <group>

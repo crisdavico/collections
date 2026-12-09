@@ -270,7 +270,7 @@ class TestCollectionCustomerResolution(TransactionCase):
         self.assertEqual(result.company_id, self.connector.company_id)
         self._assert_customer_rank_one(result)
         self.assertFalse(result.category_id)
-        self.assertFalse(result.ref)
+        self.assertEqual(result.ref, "C-BOUND-1")
         self.assertEqual(
             self.env["res.partner"].search_count([("vat", "=", IDENT)]),
             before_vat + 1,
@@ -297,6 +297,26 @@ class TestCollectionCustomerResolution(TransactionCase):
         )
         self.assertNotIn("sudo()", resolve_source)
         self.assertNotIn(".sudo(", resolve_source)
+
+    def _bind_row(self, code, external_id, identification):
+        return self.connector._collection_bind_customer_row(
+            {
+                "external_customer_id": external_id,
+                "identification": identification,
+                "name": f"Row {external_id}",
+                "customer_code": code,
+            }
+        )
+
+    def test_created_partner_ref_is_the_trimmed_code(self):
+        """A padded customer code MUST become a trimmed ``ref``."""
+        partner = self._bind_row("  PAD-01  ", "ext-pad-01", "27999888701")
+        self.assertEqual(partner.ref, "PAD-01")
+
+    def test_blank_code_creates_partner_without_ref(self):
+        """A whitespace-only customer code MUST leave ``ref`` empty."""
+        partner = self._bind_row("   ", "ext-pad-02", "27999888702")
+        self.assertFalse(partner.ref)
 
     def test_cuit_digits_match_whatever_the_stored_format(self):
         """VAT matching MUST compare CUIT digits, not the exact string.
@@ -465,9 +485,11 @@ class TestCollectionCustomerResolutionByCode(TestCollectionCustomerResolution):
         """A unique VAT partner MUST bind the first code; the next gets a new one."""
         existing = self._create_partner("Quinteros Vat Partner", vat=SHARED_DNI)
         self.assertEqual(self._resolve("TW0001"), existing)
+        self.assertFalse(existing.ref)
         other = self._resolve("TW-02")
         self.assertNotEqual(other, existing)
         self.assertEqual(other.vat, SHARED_DNI)
+        self.assertEqual(other.ref, "TW-02")
 
     def test_a_shared_identification_stays_ambiguous(self):
         """A query matching two of the seller's customers MUST fail with no writes."""

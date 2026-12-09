@@ -259,7 +259,8 @@ class CollectionConnector(models.Model):
 
         The partner is the one commercial partner with the row's VAT that no
         other customer of this connector is bound to; with none, a new partner
-        is created, so a second customer sharing a DNI gets its own partner.
+        is created, with the customer code as its reference, so a second
+        customer sharing a DNI gets its own partner.
         """
         self.ensure_one()
         identification = str(row.get("identification") or "").strip()
@@ -286,6 +287,7 @@ class CollectionConnector(models.Model):
                         {
                             "name": row.get("name") or identification,
                             "vat": identification,
+                            "ref": str(row.get("customer_code") or "").strip() or False,
                             "company_id": self.company_id.id,
                             "customer_rank": 1,
                         }

@@ -14,7 +14,11 @@
                 <field name="document_type" />
                 <field name="amount" />
                 <field name="state" />
-                <field name="partner_id" optional="hide" />
+                <field
+          name="partner_id"
+          context="{'collection_partner_ref': True}"
+          optional="hide"
+        />
                 <field name="company_id" optional="hide" />
                 <field name="document_id" optional="hide" />
                 <field name="reviewed_by" optional="hide" />
@@ -31,7 +35,7 @@
         <field name="arch" type="xml">
             <search string="Search Payment Vouchers">
                 <field name="name" />
-                <field name="partner_id" />
+                <field name="partner_id" context="{'collection_partner_ref': True}" />
                 <field name="seller_id" />
                 <field name="sheet_id" />
                 <field name="create_date" />
@@ -154,6 +158,7 @@
                         <group>
                             <field
                 name="partner_id"
+                context="{'collection_partner_ref': True}"
                 readonly="state == 'validated_collections'"
               />
                             <field name="company_id" invisible="1" />
@@ -624,7 +629,11 @@
               >
                                 <list>
                                     <field name="name" string="Reference" />
-                                    <field name="partner_id" string="Customer" />
+                                    <field
+                    name="partner_id"
+                    context="{'collection_partner_ref': True}"
+                    string="Customer"
+                  />
                                     <field name="total_debt" string="Total Debt" />
                                     <field
                     name="total_vouchers"
@@ -644,7 +653,10 @@
               >
                                 <list create="false" delete="false">
                                     <field name="name" />
-                                    <field name="partner_id" />
+                                    <field
+                    name="partner_id"
+                    context="{'collection_partner_ref': True}"
+                  />
                                     <field name="state" />
                                     <field name="document_type" />
                                     <field name="amount" />
@@ -664,7 +676,11 @@
                         <page string="Debt">
                             <field name="debt_line_ids" create="false" delete="false">
                                 <list create="false" delete="false" editable="bottom">
-                                    <field name="partner_id" readonly="1" />
+                                    <field
+                    name="partner_id"
+                    context="{'collection_partner_ref': True}"
+                    readonly="1"
+                  />
                                     <field name="document_kind" readonly="1" />
                                     <field name="invoice_number" readonly="1" />
                                     <field name="due_date" readonly="1" />
