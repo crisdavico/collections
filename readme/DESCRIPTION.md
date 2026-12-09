@@ -13,26 +13,34 @@ a deposit or commission gives back the cash it replaced, and a draft voucher can
 edited or deleted. In the same sheet states a Collections User can Remove a voucher from
 its sheet (voucher form or the sheet's Vouchers tab): it leaves the sheet and allocation
 with its receipt values and stays as a voucher, the allocation keeps its applied debt to
-lower by hand, and a voucher in a cash swap stays. Collection sheets group a seller's
-vouchers through `open` → Seller Close → `submitted` (Submitted by Seller; PDF Rendida)
-→ Confirm → `proposal` → Close → `closed`. Submitted, Proposal, or Closed sheets may
-Cancel to `cancelled`; Reinstate brings a `cancelled` sheet back to `submitted`. A
-Collections User can Reset to Open from any later state: receipts and allocations go
-back to draft, the ERP mark is cleared, the seller commission is removed and the
-declaration cleared, so the sheet can be corrected, amended by the agent or deleted. It
-is refused while the seller has another open sheet, and on a sheet marked Entered in the
-ERP it needs a Collections Manager. Sheets have their own chatter and activities. The
-sheet form notebook is Allocations, Vouchers, and Debt. Operators print a Planilla de
-Cobranza from a sheet: bound Print PDF (`qweb-pdf`, A4 portrait, no company letterhead
-or printed date) and header Collection Sheet XLSX share `_collection_report_data()`; the
-workbook never turns typed text into a formula or a link. Its Saldo column is what
-earlier sheets left open on each document (the real open amount below, over sheets with
-a lower id), not the gross ERP balance. Sheet recon inputs are `commission_percent`
-(0–100) and `commission_withheld` (frozen while closed or cancelled; never negative);
-`cash_on_hand` (Cash to Administration) is derived, not typed: cash vouchers minus
-`seller_deposit` vouchers minus `commission_withheld`. Allocation lines carry required
-`document_kind` (`invoice` / `quotation`, default `invoice`). Print includes draft
-allocations and vouchers; `mismatch` flags when voucher totals disagree with allocation
+lower by hand, and a voucher in a cash swap stays. Changing the customer of a voucher
+that holds receipt values, in those states, takes its money along: the values are
+removed, the voucher joins the new customer's allocation on the sheet, and that
+allocation's receipts get the money, first what each kind applies without receipt money
+(invoice, then quotation), the rest on account to the only kind of debt the new customer
+has, or, with debt of both kinds or none, to the kind the voucher held most of. Without
+an allocation for the new customer the money stays free; money on an issued receipt or
+in a cash swap refuses the change, and an allocated voucher without receipt values still
+has to leave its allocation first. Collection sheets group a seller's vouchers through
+`open` → Seller Close → `submitted` (Submitted by Seller; PDF Rendida) → Confirm →
+`proposal` → Close → `closed`. Submitted, Proposal, or Closed sheets may Cancel to
+`cancelled`; Reinstate brings a `cancelled` sheet back to `submitted`. A Collections
+User can Reset to Open from any later state: receipts and allocations go back to draft,
+the ERP mark is cleared, the seller commission is removed and the declaration cleared,
+so the sheet can be corrected, amended by the agent or deleted. It is refused while the
+seller has another open sheet, and on a sheet marked Entered in the ERP it needs a
+Collections Manager. Sheets have their own chatter and activities. The sheet form
+notebook is Allocations, Vouchers, and Debt. Operators print a Planilla de Cobranza from
+a sheet: bound Print PDF (`qweb-pdf`, A4 portrait, no company letterhead or printed
+date) and header Collection Sheet XLSX share `_collection_report_data()`; the workbook
+never turns typed text into a formula or a link. Its Saldo column is what earlier sheets
+left open on each document (the real open amount below, over sheets with a lower id),
+not the gross ERP balance. Sheet recon inputs are `commission_percent` (0–100) and
+`commission_withheld` (frozen while closed or cancelled; never negative); `cash_on_hand`
+(Cash to Administration) is derived, not typed: cash vouchers minus `seller_deposit`
+vouchers minus `commission_withheld`. Allocation lines carry required `document_kind`
+(`invoice` / `quotation`, default `invoice`). Print includes draft allocations and
+vouchers; `mismatch` flags when voucher totals disagree with allocation
 `total_vouchers`. Each row's seller commission is `commission_percent` of the untaxed
 share of what was applied (`amount_applied × invoice_amount_untaxed / invoice_amount`);
 the connector gives `amount_untaxed` per invoice (its total when it has none, and always
