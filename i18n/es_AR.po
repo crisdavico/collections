@@ -4126,8 +4126,38 @@ msgstr "Comprobante"
 #. module: collection
 #. odoo-python
 #: code:addons/collection/models/collection_voucher.py:0
+msgid ""
+"Voucher %s cannot move its money to an issued collection receipt of its new "
+"customer."
+msgstr ""
+"El comprobante %s no puede mover su dinero a un recibo de cobranza emitido "
+"de su nuevo cliente."
+
+#. module: collection
+#. odoo-python
+#: code:addons/collection/models/collection_voucher.py:0
+msgid ""
+"Voucher %s has money on an issued collection receipt, so its customer cannot"
+" change."
+msgstr ""
+"El comprobante %s tiene dinero en un recibo de cobranza emitido, por eso no "
+"se puede cambiar su cliente."
+
+#. module: collection
+#. odoo-python
+#: code:addons/collection/models/collection_voucher.py:0
 msgid "Voucher %s is not on a collection sheet."
 msgstr "El comprobante %s no está en una planilla de cobranza."
+
+#. module: collection
+#. odoo-python
+#: code:addons/collection/models/collection_voucher.py:0
+msgid ""
+"Voucher %s is part of a cash swap. Send the seller deposit or commission "
+"back to draft before changing its customer."
+msgstr ""
+"El comprobante %s forma parte de un reemplazo de efectivo. Antes de cambiar "
+"su cliente, el depósito o la comisión del vendedor debe volver a borrador."
 
 #. module: collection
 #. odoo-python

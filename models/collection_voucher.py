@@ -20,6 +20,7 @@ from .collection_common import (
     CHECK_TYPE_SELECTION,
     COLLECTION_USER_GROUP,
     CONFIRM_REVIEW_EXEMPT_TYPES,
+    DOCUMENT_KIND_SELECTION,
     DOCUMENT_TYPE_SELECTION,
     FROZEN_SHEET_STATES,
     RETENTION_KIND_SELECTION,
@@ -524,6 +525,7 @@ class CollectionVoucher(models.Model):
         vals, split_result = self._prepare_partner_reassign_write(vals)
         if split_result is not None:
             return split_result
+        vals, receipt_move = self._prepare_partner_receipt_move(vals)
         # After the sheet freeze checks, so a frozen sheet keeps its own error.
         self._ensure_approved_money_fields_unlocked(vals)
         if "sheet_id" in vals:
@@ -569,6 +571,8 @@ class CollectionVoucher(models.Model):
         entering = self._cash_replacers_entering_validated_collections(vals)
         result = super().write(vals)
         entering._run_cash_replacement()
+        if receipt_move is not None:
+            self._move_receipt_money_to_partner(receipt_move)
         return result
 
     def action_validate_seller(self):
@@ -695,6 +699,142 @@ class CollectionVoucher(models.Model):
         if len(self) > 1:
             return vals, all(rec.write(vals) for rec in self)
         return vals, None
+
+    @api.private
+    def _prepare_partner_receipt_move(self, vals):
+        """Plan taking a customer voucher's receipt money to its new customer.
+
+        Returns ``(vals, plan)``. ``vals`` gains the new customer's allocation
+        on the voucher's sheet (or none) unless the write names one. ``plan``
+        is None when no receipt value moves; otherwise its ``surplus_kind``
+        is the kind the voucher held most of (invoice on a tie), used for the
+        money beyond the new customer's unfunded applied debt when that
+        customer's debt is of both kinds or of none.
+
+        Only a voucher with receipt values moves: an allocated voucher without
+        any still refuses a customer change until it leaves its allocation.
+        Seller deposits and commissions follow their seller, never a customer.
+        Money on an issued receipt, or in a cash swap, cannot move.
+        ``_prepare_partner_reassign_write`` has already split a batch.
+        """
+        if "partner_id" not in vals or not self:
+            return vals, None
+        self.ensure_one()
+        new_partner_id = record_id(vals.get("partner_id")) or False
+        values = self.receipt_value_ids
+        if (
+            not values
+            or self.document_type in self._SELLER_PARTNER_TYPES
+            or (self.partner_id.id or False) == new_partner_id
+        ):
+            return vals, None
+        self._raise_if_receipt_money_locked(values)
+        if "allocation_id" not in vals and self.sheet_id:
+            target = self.env["collection.allocation"]
+            if new_partner_id:
+                target = target.search(
+                    [
+                        ("sheet_id", "=", self.sheet_id.id),
+                        ("partner_id", "=", new_partner_id),
+                    ],
+                    limit=1,
+                )
+            vals = dict(vals, allocation_id=target.id or False)
+        shares = {}
+        for value in values:
+            kind = value.receipt_id.document_kind
+            shares[kind] = shares.get(kind, 0.0) + (value.amount or 0.0)
+        kinds = [kind for kind, _label in DOCUMENT_KIND_SELECTION]
+        surplus_kind = max(
+            kinds, key=lambda kind: (shares.get(kind, 0.0), -kinds.index(kind))
+        )
+        return vals, {"surplus_kind": surplus_kind}
+
+    @api.private
+    def _raise_if_receipt_money_locked(self, values):
+        self.ensure_one()
+        if any(value.receipt_id.state == "issued" for value in values):
+            raise UserError(
+                _(
+                    "Voucher %s has money on an issued collection receipt, so "
+                    "its customer cannot change.",
+                    self.name,
+                )
+            )
+        if any(
+            self.currency_id.compare_amounts(amount or 0.0, 0.0) > 0
+            for amount in (self.replaced_amount, self.replacing_amount)
+        ):
+            raise UserError(
+                _(
+                    "Voucher %s is part of a cash swap. Send the seller deposit "
+                    "or commission back to draft before changing its customer.",
+                    self.name,
+                )
+            )
+
+    @api.private
+    def _move_receipt_money_to_partner(self, plan):
+        """Take every receipt value off and fund the new allocation's receipts.
+
+        Each document kind first gets what it applies and no receipt value
+        covers yet, invoice before quotation; the rest goes on account to the
+        only kind of debt the allocation has, else to the plan's surplus kind.
+        Without an allocation the money
+        stays free. Only an open or submitted sheet gets here
+        (``_ensure_partner_reassign_unlocked``), so no board circuit has to be
+        redistributed.
+        """
+        self.ensure_one()
+        self.receipt_value_ids.unlink()
+        allocation = self.allocation_id
+        currency = self.currency_id
+        free = currency.round((self.amount or 0.0) - (self.replaced_amount or 0.0))
+        if allocation and currency.compare_amounts(free, 0.0) > 0:
+            Value = self.env["collection.receipt.value"]
+            for kind, _label in DOCUMENT_KIND_SELECTION:
+                applied = sum(
+                    allocation.line_ids.filtered(
+                        lambda line, current=kind: line.document_kind == current
+                    ).mapped("amount_applied")
+                )
+                funded = sum(
+                    allocation.receipt_ids.filtered(
+                        lambda receipt, current=kind: receipt.document_kind == current
+                    ).value_ids.mapped("amount")
+                )
+                amount = min(currency.round(applied - funded), free)
+                if currency.compare_amounts(amount, 0.0) <= 0:
+                    continue
+                receipt = self._partner_move_receipt(allocation, kind)
+                Value._grow_voucher_amount(receipt, self, amount)
+                free = currency.round(free - amount)
+            if currency.compare_amounts(free, 0.0) > 0:
+                debt_kinds = set(allocation.line_ids.mapped("document_kind"))
+                kind = (
+                    debt_kinds.pop() if len(debt_kinds) == 1 else plan["surplus_kind"]
+                )
+                receipt = self._partner_move_receipt(allocation, kind)
+                Value._grow_voucher_amount(receipt, self, free)
+
+    @api.private
+    def _partner_move_receipt(self, allocation, kind):
+        """The receipt of ``kind`` that takes moved money; never an issued one.
+
+        A Reset to Open keeps issued receipts, so the new customer's allocation
+        may hold one on an open sheet, and creating a value checks no state.
+        """
+        self.ensure_one()
+        receipt = allocation._receipt_get_or_create(kind)
+        if receipt.state == "issued":
+            raise UserError(
+                _(
+                    "Voucher %s cannot move its money to an issued collection "
+                    "receipt of its new customer.",
+                    self.name,
+                )
+            )
+        return receipt
 
     @api.private
     def _cash_replacers_entering_validated_collections(self, vals):
