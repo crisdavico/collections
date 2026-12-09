@@ -45,6 +45,40 @@ class CollectionConnectorCustomerBinding(models.Model):
         "Odoo partner must be unique per connector.",
     )
 
+    @api.model
+    @api.private
+    def _collection_backfill_partner_refs(self):
+        """Give bound customers without a reference their customer code.
+
+        Only a partner whose ``ref`` is empty or blank is written, and only
+        when every customer binding with a code agrees on one code: a partner
+        bound under two different codes is left for a person to decide.
+        Returns how many partners were written; a second run writes none.
+        """
+        self.flush_model(["partner_id", "customer_code"])
+        self.env["res.partner"].flush_model(["ref"])
+        self.env.cr.execute(
+            """
+            WITH codes AS (
+                SELECT partner_id, MIN(customer_code) AS code
+                  FROM collection_connector_customer_binding
+                 WHERE btrim(COALESCE(customer_code, '')) <> ''
+                 GROUP BY partner_id
+                HAVING COUNT(DISTINCT customer_code) = 1
+            )
+            UPDATE res_partner partner
+               SET ref = codes.code,
+                   write_date = (now() AT TIME ZONE 'UTC')
+              FROM codes
+             WHERE partner.id = codes.partner_id
+               AND btrim(COALESCE(partner.ref, '')) = ''
+         RETURNING partner.id
+            """
+        )
+        ids = [partner_id for (partner_id,) in self.env.cr.fetchall()]
+        self.env["res.partner"].browse(ids).invalidate_recordset(["ref", "write_date"])
+        return len(ids)
+
     @api.model_create_multi
     def create(self, vals_list):
         Connector = self.env["collection.connector"]
