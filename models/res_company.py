@@ -360,12 +360,12 @@ class ResCompany(models.Model):
             self.env.cr.execute(
                 """
                 INSERT INTO res_partner (
-                    name, email, phone, vat, company_id, customer_rank,
+                    name, email, phone, vat, ref, company_id, customer_rank,
                     active, complete_name, type, autopost_bills,
                     create_uid, write_uid, create_date, write_date
                 )
                 VALUES (
-                    %s, %s, %s, %s, %s, %s, true, %s, 'contact', 'ask',
+                    %s, %s, %s, %s, %s, %s, %s, true, %s, 'contact', 'ask',
                     1, 1,
                     (now() AT TIME ZONE 'UTC'),
                     (now() AT TIME ZONE 'UTC')
@@ -377,6 +377,7 @@ class ResCompany(models.Model):
                     vals.get("email") or "",
                     vals.get("phone") or None,
                     vals.get("vat") or None,
+                    vals.get("ref") or None,
                     vals.get("company_id") or None,
                     vals.get("customer_rank") or 0,
                     vals.get("name") or "",

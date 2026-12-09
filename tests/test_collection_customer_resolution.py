@@ -270,7 +270,7 @@ class TestCollectionCustomerResolution(TransactionCase):
         self.assertEqual(result.company_id, self.connector.company_id)
         self._assert_customer_rank_one(result)
         self.assertFalse(result.category_id)
-        self.assertFalse(result.ref)
+        self.assertEqual(result.ref, "C-BOUND-1")
         self.assertEqual(
             self.env["res.partner"].search_count([("vat", "=", IDENT)]),
             before_vat + 1,
@@ -465,9 +465,11 @@ class TestCollectionCustomerResolutionByCode(TestCollectionCustomerResolution):
         """A unique VAT partner MUST bind the first code; the next gets a new one."""
         existing = self._create_partner("Quinteros Vat Partner", vat=SHARED_DNI)
         self.assertEqual(self._resolve("TW0001"), existing)
+        self.assertFalse(existing.ref)
         other = self._resolve("TW-02")
         self.assertNotEqual(other, existing)
         self.assertEqual(other.vat, SHARED_DNI)
+        self.assertEqual(other.ref, "TW-02")
 
     def test_a_shared_identification_stays_ambiguous(self):
         """A query matching two of the seller's customers MUST fail with no writes."""
