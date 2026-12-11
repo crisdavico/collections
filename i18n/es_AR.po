@@ -6,8 +6,6 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Odoo Server 19.0\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-10-19 12:55+0000\n"
-"PO-Revision-Date: 2026-10-19 12:55+0000\n"
 "Last-Translator: \n"
 "Language-Team: \n"
 "Language: es_AR\n"
@@ -110,6 +108,7 @@ msgstr ""
 
 #. module: collection
 #. odoo-python
+#: code:addons/collection/models/collection_voucher.py:0
 #: code:addons/collection/models/res_company.py:0
 msgid "A seller is required."
 msgstr "Se requiere un vendedor."
@@ -375,9 +374,20 @@ msgid "Allowed Document Types"
 msgstr "Tipos de documento permitidos"
 
 #. module: collection
+#: model:ir.model.fields,field_description:collection.field_collection_sheet__allowed_seller_ids
+#: model:ir.model.fields,field_description:collection.field_collection_voucher__allowed_seller_ids
+msgid "Allowed Sellers"
+msgstr "Vendedores permitidos"
+
+#. module: collection
 #: model_terms:ir.ui.view,arch_db:collection.res_config_settings_view_form
 msgid "Allowed document types"
 msgstr "Tipos de documento permitidos"
+
+#. module: collection
+#: model:ir.model.fields,field_description:collection.field_collection_sheet_close_wizard__cash_banked
+msgid "Already Deposited"
+msgstr "Ya depositado"
 
 #. module: collection
 #. odoo-python
@@ -389,6 +399,7 @@ msgstr ""
 
 #. module: collection
 #: model:ir.model.fields,field_description:collection.field_collection_receipt_value__amount
+#: model:ir.model.fields,field_description:collection.field_collection_sheet_close_wizard_deposit__amount
 #: model:ir.model.fields,field_description:collection.field_collection_voucher__amount
 #: model_terms:ir.ui.view,arch_db:collection.view_collection_voucher_form
 msgid "Amount"
@@ -535,6 +546,11 @@ msgid "Attachment Count"
 msgstr "Número de archivos adjuntos"
 
 #. module: collection
+#: model:ir.model.fields,field_description:collection.field_collection_sheet_close_wizard_deposit__attachment_name
+msgid "Attachment Name"
+msgstr "Nombre del adjunto"
+
+#. module: collection
 #: model:ir.model.fields,field_description:collection.field_collection_voucher__attachment_rotation
 msgid "Attachment Rotation"
 msgstr "Rotación del archivo adjunto"
@@ -607,6 +623,11 @@ msgstr "Transferencia bancaria"
 #: model:ir.model.fields,field_description:collection.field_res_config_settings__bank_ids
 msgid "Banks"
 msgstr "Bancos"
+
+#. module: collection
+#: model:ir.model,name:collection.model_base
+msgid "Base"
+msgstr ""
 
 #. module: collection
 #. odoo-python
@@ -715,6 +736,11 @@ msgstr "Efectivo declarado por"
 #: model_terms:ir.ui.view,arch_db:collection.view_collection_voucher_search
 msgid "Cash Deposit"
 msgstr "Depósito en efectivo"
+
+#. module: collection
+#: model:ir.model.fields,help:collection.field_collection_sheet_close_wizard__cash_to_administration
+msgid "Cash collected minus every deposit and the commission kept."
+msgstr "Efectivo cobrado menos todos los depósitos y la comisión retenida."
 
 #. module: collection
 #: model_terms:ir.ui.view,arch_db:collection.view_collection_sheet_form
@@ -845,14 +871,14 @@ msgstr ""
 " echeq."
 
 #. module: collection
-#. odoo-javascript
-#: code:addons/collection/static/src/document_review/document_review_action.xml:0
-msgid "Cheque"
+#: model_terms:ir.ui.view,arch_db:collection.report_collection_sheet_document
+msgid "Cheques"
 msgstr ""
 
 #. module: collection
-#: model_terms:ir.ui.view,arch_db:collection.report_collection_sheet_document
-msgid "Cheques"
+#. odoo-javascript
+#: code:addons/collection/static/src/document_review/document_review_action.xml:0
+msgid "Clase de retención"
 msgstr ""
 
 #. module: collection
@@ -1214,11 +1240,13 @@ msgstr ""
 #: model:ir.model.fields,help:collection.field_collection_sheet__commission_amount
 #: model:ir.model.fields,help:collection.field_collection_sheet_close_wizard__commission_amount
 msgid ""
-"Computed from the allocations: each applied amount's untaxed share times the"
-" seller commission %."
+"Computed from the allocations: each applied amount's untaxed share, plus the"
+" money left on account (a Factura advance without its 21% VAT, a Pre advance"
+" in full), times the seller commission %."
 msgstr ""
 "Calculada a partir de las imputaciones: la parte sin impuestos de cada monto"
-" aplicado por el % de comisión del vendedor."
+" aplicado, más el dinero que queda a cuenta (un anticipo Factura sin su IVA "
+"del 21 %, un anticipo Pre completo), por el % de comisión del vendedor."
 
 #. module: collection
 #. odoo-javascript
@@ -1381,6 +1409,7 @@ msgstr "Creado el"
 #: model:ir.model.fields,field_description:collection.field_collection_receipt_value__create_uid
 #: model:ir.model.fields,field_description:collection.field_collection_sheet__create_uid
 #: model:ir.model.fields,field_description:collection.field_collection_sheet_close_wizard__create_uid
+#: model:ir.model.fields,field_description:collection.field_collection_sheet_close_wizard_deposit__create_uid
 #: model:ir.model.fields,field_description:collection.field_collection_voucher__create_uid
 msgid "Created by"
 msgstr "Creado por"
@@ -1399,6 +1428,7 @@ msgstr "Creado por"
 #: model:ir.model.fields,field_description:collection.field_collection_receipt_value__create_date
 #: model:ir.model.fields,field_description:collection.field_collection_sheet__create_date
 #: model:ir.model.fields,field_description:collection.field_collection_sheet_close_wizard__create_date
+#: model:ir.model.fields,field_description:collection.field_collection_sheet_close_wizard_deposit__create_date
 #: model:ir.model.fields,field_description:collection.field_collection_voucher__create_date
 msgid "Created on"
 msgstr "Creado el"
@@ -1424,6 +1454,7 @@ msgstr ""
 #: model:ir.model.fields,field_description:collection.field_collection_receipt_value__currency_id
 #: model:ir.model.fields,field_description:collection.field_collection_sheet__currency_id
 #: model:ir.model.fields,field_description:collection.field_collection_sheet_close_wizard__currency_id
+#: model:ir.model.fields,field_description:collection.field_collection_sheet_close_wizard_deposit__currency_id
 #: model:ir.model.fields,field_description:collection.field_collection_voucher__currency_id
 msgid "Currency"
 msgstr "Moneda"
@@ -1466,11 +1497,6 @@ msgstr "Deuda del cliente"
 #: model:ir.model.fields,field_description:collection.field_collection_allocation_debt_picker__debt_net_total
 msgid "Customer Owes"
 msgstr "Deuda neta del cliente"
-
-#. module: collection
-#: model:ir.model.constraint,message:collection.constraint_collection_connector_customer_binding_connector_identi_392a42e8
-msgid "Customer identification must be unique per connector."
-msgstr "La identificación del cliente debe ser única por conector."
 
 #. module: collection
 #: model_terms:ir.ui.view,arch_db:collection.report_collection_sheet_document
@@ -1521,10 +1547,28 @@ msgid "Deferred"
 msgstr "Diferido"
 
 #. module: collection
-#. odoo-javascript
-#: code:addons/collection/static/src/document_review/document_review_action.xml:0
-msgid "Depósito en efectivo"
+#: model:ir.model.fields,field_description:collection.field_collection_sheet_close_wizard_deposit__voucher_date
+msgid "Deposit Date"
+msgstr "Fecha del depósito"
+
+#. module: collection
+#: model:ir.model.fields,field_description:collection.field_collection_sheet_close_wizard_deposit__attachment
+msgid "Deposit Slip"
+msgstr "Boleta de depósito"
+
+#. module: collection
+#: model_terms:ir.ui.view,arch_db:collection.view_collection_sheet_close_wizard_form
+msgid "Deposit the rest"
+msgstr "Depositar el resto"
+
+#. module: collection
+#: model_terms:ir.ui.view,arch_db:collection.view_collection_sheet_close_wizard_form
+msgid ""
+"Deposits and the commission kept exceed the cash collected.\n"
+"                        You can still close; administration will see a note on the sheet."
 msgstr ""
+"Los depósitos y la comisión retenida superan el efectivo cobrado. Podés "
+"cerrar igual; administración verá una nota en la planilla."
 
 #. module: collection
 #: model_terms:ir.ui.view,arch_db:collection.report_collection_sheet_document
@@ -1599,6 +1643,7 @@ msgstr "Canal de conversación"
 #: model:ir.model.fields,field_description:collection.field_collection_receipt_value__display_name
 #: model:ir.model.fields,field_description:collection.field_collection_sheet__display_name
 #: model:ir.model.fields,field_description:collection.field_collection_sheet_close_wizard__display_name
+#: model:ir.model.fields,field_description:collection.field_collection_sheet_close_wizard_deposit__display_name
 #: model:ir.model.fields,field_description:collection.field_collection_sheet_xlsx__display_name
 #: model:ir.model.fields,field_description:collection.field_collection_voucher__display_name
 #: model:ir.model.fields,field_description:collection.field_discuss_channel__display_name
@@ -1804,6 +1849,30 @@ msgstr ""
 "%(index)s)."
 
 #. module: collection
+#. odoo-python
+#: code:addons/collection/wizard/collection_sheet_close_wizard.py:0
+msgid "Each deposit needs an amount greater than zero."
+msgstr "Cada depósito necesita un monto mayor que cero."
+
+#. module: collection
+#. odoo-python
+#: code:addons/collection/wizard/collection_sheet_close_wizard.py:0
+msgid "Each deposit needs its date."
+msgstr "Cada depósito necesita su fecha."
+
+#. module: collection
+#. odoo-python
+#: code:addons/collection/wizard/collection_sheet_close_wizard.py:0
+msgid "Each deposit needs its slip number."
+msgstr "Cada depósito necesita el número de boleta."
+
+#. module: collection
+#. odoo-python
+#: code:addons/collection/wizard/collection_sheet_close_wizard.py:0
+msgid "Each deposit needs the file of its deposit slip."
+msgstr "Cada depósito necesita el archivo de su boleta de depósito."
+
+#. module: collection
 #: model:ir.model.constraint,message:collection.constraint_collection_allocation_line_allocation_invoice_uniq
 msgid "Each external invoice can appear only once per allocation."
 msgstr "Cada factura externa puede aparecer solo una vez por asignación."
@@ -1919,6 +1988,16 @@ msgstr ""
 "respuesta."
 
 #. module: collection
+#: model:ir.model.fields,field_description:collection.field_collection_sheet_close_wizard__excess_amount
+msgid "Excess Amount"
+msgstr "Excedente"
+
+#. module: collection
+#: model_terms:ir.ui.view,arch_db:collection.view_collection_sheet_close_wizard_form
+msgid "Excess:"
+msgstr "Excedente:"
+
+#. module: collection
 #: model:ir.model.fields,field_description:collection.field_collection_connector_customer_binding__external_customer_id
 msgid "External Customer"
 msgstr "Cliente externo"
@@ -2021,6 +2100,12 @@ msgid "From Account"
 msgstr "Cuenta origen"
 
 #. module: collection
+#. odoo-javascript
+#: code:addons/collection/static/src/document_review/document_review_action.xml:0
+msgid "Ganancias"
+msgstr ""
+
+#. module: collection
 #: model_terms:ir.ui.view,arch_db:collection.view_collection_company_settings_form
 msgid "General"
 msgstr ""
@@ -2076,6 +2161,11 @@ msgid "Hasta"
 msgstr ""
 
 #. module: collection
+#: model:ir.model.fields,help:collection.field_collection_sheet_close_wizard__excess_amount
+msgid "How much the deposits and the commission kept exceed the cash."
+msgstr "Cuánto superan el efectivo los depósitos y la comisión retenida."
+
+#. module: collection
 #: model:ir.model.fields,field_description:collection.field_calendar_attendee__id
 #: model:ir.model.fields,field_description:collection.field_calendar_event__id
 #: model:ir.model.fields,field_description:collection.field_collection_allocation__id
@@ -2091,6 +2181,7 @@ msgstr ""
 #: model:ir.model.fields,field_description:collection.field_collection_receipt_value__id
 #: model:ir.model.fields,field_description:collection.field_collection_sheet__id
 #: model:ir.model.fields,field_description:collection.field_collection_sheet_close_wizard__id
+#: model:ir.model.fields,field_description:collection.field_collection_sheet_close_wizard_deposit__id
 #: model:ir.model.fields,field_description:collection.field_collection_sheet_xlsx__id
 #: model:ir.model.fields,field_description:collection.field_collection_voucher__id
 #: model:ir.model.fields,field_description:collection.field_discuss_channel__id
@@ -2105,6 +2196,18 @@ msgstr ""
 #: model:ir.model.fields,field_description:collection.field_res_partner__id
 #: model:ir.model.fields,field_description:collection.field_res_users__id
 msgid "ID"
+msgstr ""
+
+#. module: collection
+#. odoo-javascript
+#: code:addons/collection/static/src/document_review/document_review_action.xml:0
+msgid "IIBB"
+msgstr ""
+
+#. module: collection
+#. odoo-javascript
+#: code:addons/collection/static/src/document_review/document_review_action.xml:0
+msgid "IVA"
 msgstr ""
 
 #. module: collection
@@ -2278,6 +2381,7 @@ msgstr "Clase"
 #: model:ir.model.fields,field_description:collection.field_collection_receipt_value__write_uid
 #: model:ir.model.fields,field_description:collection.field_collection_sheet__write_uid
 #: model:ir.model.fields,field_description:collection.field_collection_sheet_close_wizard__write_uid
+#: model:ir.model.fields,field_description:collection.field_collection_sheet_close_wizard_deposit__write_uid
 #: model:ir.model.fields,field_description:collection.field_collection_voucher__write_uid
 msgid "Last Updated by"
 msgstr "Última actualización por"
@@ -2296,6 +2400,7 @@ msgstr "Última actualización por"
 #: model:ir.model.fields,field_description:collection.field_collection_receipt_value__write_date
 #: model:ir.model.fields,field_description:collection.field_collection_sheet__write_date
 #: model:ir.model.fields,field_description:collection.field_collection_sheet_close_wizard__write_date
+#: model:ir.model.fields,field_description:collection.field_collection_sheet_close_wizard_deposit__write_date
 #: model:ir.model.fields,field_description:collection.field_collection_voucher__write_date
 msgid "Last Updated on"
 msgstr "Última actualización el"
@@ -2390,6 +2495,17 @@ msgstr "Fecha límite de mi actividad"
 #: model:ir.model.fields,field_description:collection.field_collection_document_type__name
 msgid "Name"
 msgstr "Nombre"
+
+#. module: collection
+#: model:ir.model.fields,field_description:collection.field_collection_sheet_close_wizard__new_deposit_total
+msgid "New Deposit Total"
+msgstr "Total de depósitos nuevos"
+
+#. module: collection
+#: model:ir.model.fields,field_description:collection.field_collection_sheet_close_wizard__deposit_line_ids
+#: model_terms:ir.ui.view,arch_db:collection.view_collection_sheet_close_wizard_form
+msgid "New Deposits"
+msgstr "Depósitos nuevos"
 
 #. module: collection
 #: model:ir.model.fields,field_description:collection.field_collection_allocation__activity_calendar_event_id
@@ -2789,6 +2905,12 @@ msgstr ""
 "grupo; los vendedores no."
 
 #. module: collection
+#. odoo-javascript
+#: code:addons/collection/static/src/document_review/document_review_action.xml:0
+msgid "Otra"
+msgstr ""
+
+#. module: collection
 #: model:ir.model,name:collection.model_collection_allocation_debt_candidate
 msgid "Outstanding Customer Debt Candidate"
 msgstr "Candidato de deuda pendiente del cliente"
@@ -2958,6 +3080,7 @@ msgstr "No se pudo resolver el conflicto de document_id del pago."
 #. odoo-python
 #: code:addons/collection/tools/collection_seller_deposit.py:0
 #: code:addons/collection/tools/collection_voucher.py:0
+#: code:addons/collection/wizard/collection_sheet_close_wizard.py:0
 msgid "Payment proof attached."
 msgstr "Comprobante de pago adjuntado."
 
@@ -3008,6 +3131,13 @@ msgstr "Propuesta"
 #: model:ir.model.fields.selection,name:collection.selection__collection_receipt__document_kind__quotation
 msgid "Quotation"
 msgstr "Presupuesto"
+
+#. module: collection
+#: model:ir.model.fields,field_description:collection.field_collection_allocation__rating_ids
+#: model:ir.model.fields,field_description:collection.field_collection_sheet__rating_ids
+#: model:ir.model.fields,field_description:collection.field_collection_voucher__rating_ids
+msgid "Ratings"
+msgstr "Calificaciones"
 
 #. module: collection
 #: model_terms:ir.ui.view,arch_db:collection.view_collection_voucher_form
@@ -3357,6 +3487,12 @@ msgid "Rotar a la izquierda"
 msgstr ""
 
 #. module: collection
+#. odoo-javascript
+#: code:addons/collection/static/src/document_review/document_review_action.xml:0
+msgid "SUSS"
+msgstr ""
+
+#. module: collection
 #: model_terms:ir.ui.view,arch_db:collection.report_collection_sheet_document
 msgid "Saldo"
 msgstr ""
@@ -3466,6 +3602,7 @@ msgstr "Tipo de cheque según el vendedor"
 #. module: collection
 #. odoo-python
 #: code:addons/collection/models/collection_sheet.py:0
+#: code:addons/collection/wizard/collection_sheet_close_wizard.py:0
 #: model_terms:ir.ui.view,arch_db:collection.view_collection_sheet_close_wizard_form
 #: model_terms:ir.ui.view,arch_db:collection.view_collection_sheet_form
 msgid "Seller Close"
@@ -3475,6 +3612,11 @@ msgstr "Cierre del vendedor"
 #: model:ir.model,name:collection.model_collection_sheet_close_wizard
 msgid "Seller Close Cash Declaration"
 msgstr "Declaración de efectivo del cierre del vendedor"
+
+#. module: collection
+#: model:ir.model,name:collection.model_collection_sheet_close_wizard_deposit
+msgid "Seller Close Deposit"
+msgstr "Depósito del cierre del vendedor"
 
 #. module: collection
 #. odoo-python
@@ -3600,6 +3742,16 @@ msgstr "Las comisiones del vendedor no pueden usar un contacto de cliente."
 
 #. module: collection
 #. odoo-python
+#: code:addons/collection/wizard/collection_sheet_close_wizard.py:0
+msgid ""
+"Seller deposits and the commission kept exceed the cash collected by "
+"%(amount)s."
+msgstr ""
+"Los depósitos del vendedor y la comisión retenida superan el efectivo "
+"cobrado en %(amount)s."
+
+#. module: collection
+#. odoo-python
 #: code:addons/collection/models/collection_voucher.py:0
 msgid "Seller deposits cannot use a customer identification."
 msgstr ""
@@ -3662,6 +3814,7 @@ msgid "Sheet"
 msgstr "Planilla"
 
 #. module: collection
+#: model:ir.model.fields,field_description:collection.field_collection_allocation__sheet_state
 #: model:ir.model.fields,field_description:collection.field_collection_voucher__sheet_state
 msgid "Sheet Status"
 msgstr "Estado de la planilla"
@@ -3681,6 +3834,11 @@ msgid ""
 msgstr ""
 "El estado de la planilla solo puede cambiarse mediante Cierre del vendedor, "
 "Confirmar, Cerrar, Cancelar o Restablecer."
+
+#. module: collection
+#: model:ir.model.fields,field_description:collection.field_collection_sheet_close_wizard_deposit__voucher_number
+msgid "Slip Number"
+msgstr "Número de boleta"
 
 #. module: collection
 #: model:ir.model.fields,field_description:collection.field_collection_allocation__state
@@ -3730,6 +3888,11 @@ msgstr "Rendida por el vendedor"
 #. module: collection
 #: model_terms:ir.ui.view,arch_db:collection.report_collection_sheet_document
 msgid "Subtotal"
+msgstr ""
+
+#. module: collection
+#: model_terms:ir.ui.view,arch_db:collection.report_collection_sheet_document
+msgid "Subtotal a cuenta"
 msgstr ""
 
 #. module: collection
@@ -3896,6 +4059,12 @@ msgstr "La comisión retenida no puede ser negativa."
 
 #. module: collection
 #. odoo-python
+#: code:addons/collection/wizard/collection_sheet_close_wizard.py:0
+msgid "There is no cash left to deposit."
+msgstr "No queda efectivo para depositar."
+
+#. module: collection
+#. odoo-python
 #: code:addons/collection/tools/collection_allocation.py:0
 msgid ""
 "These payment documents are already loaded for another customer: "
@@ -3937,6 +4106,7 @@ msgstr "Este vendedor ya tiene una planilla de cobranza abierta."
 #: code:addons/collection/tools/collection_cash_declare.py:0
 #: code:addons/collection/tools/collection_seller_deposit.py:0
 #: code:addons/collection/tools/collection_sheet_close.py:0
+#: code:addons/collection/tools/collection_sheet_summary.py:0
 #: code:addons/collection/tools/sheet_report.py:0
 msgid "This seller has more than one open collection sheet."
 msgstr "Este vendedor tiene más de una planilla de cobranza abierta."
@@ -4020,6 +4190,11 @@ msgid "To Account"
 msgstr "Cuenta destino"
 
 #. module: collection
+#: model:ir.model.fields,field_description:collection.field_collection_sheet_close_wizard__cash_to_administration
+msgid "To Administration"
+msgstr "A administración"
+
+#. module: collection
 #: model_terms:ir.ui.view,arch_db:collection.report_collection_sheet_document
 msgid "Total"
 msgstr ""
@@ -4084,12 +4259,6 @@ msgstr "Deuda total menos total aplicado. Puede ser negativo."
 #. module: collection
 #: model_terms:ir.ui.view,arch_db:collection.report_collection_sheet_document
 msgid "Totales"
-msgstr ""
-
-#. module: collection
-#. odoo-javascript
-#: code:addons/collection/static/src/document_review/document_review_action.xml:0
-msgid "Transferencia bancaria"
 msgstr ""
 
 #. module: collection
@@ -4441,6 +4610,11 @@ msgstr ""
 "depende de esto."
 
 #. module: collection
+#: model:ir.model.fields,field_description:collection.field_collection_sheet_close_wizard_deposit__wizard_id
+msgid "Wizard"
+msgstr "Asistente"
+
+#. module: collection
 #: model_terms:ir.ui.view,arch_db:collection.res_config_settings_view_form
 #: model_terms:ir.ui.view,arch_db:collection.view_collection_company_settings_form
 msgid "X-Sender-Phone"
@@ -4565,6 +4739,12 @@ msgstr "customer_identification es obligatorio."
 #: code:addons/collection/tools/collection_cash_declare.py:0
 msgid "declare_collection_cash"
 msgstr ""
+
+#. module: collection
+#. odoo-python
+#: code:addons/collection/wizard/collection_sheet_close_wizard.py:0
+msgid "deposit_slip"
+msgstr "boleta_deposito"
 
 #. module: collection
 #: model_terms:ir.ui.view,arch_db:collection.report_collection_sheet_document

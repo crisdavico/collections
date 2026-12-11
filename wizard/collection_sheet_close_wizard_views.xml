@@ -5,13 +5,56 @@
         <field name="model">collection.sheet.close.wizard</field>
         <field name="arch" type="xml">
             <form string="Seller Close">
+                <div
+          class="alert alert-warning"
+          role="alert"
+          invisible="excess_amount &lt;= 0"
+        >
+                    <p class="mb-0">
+                        Deposits and the commission kept exceed the cash collected.
+                        You can still close; administration will see a note on the sheet.
+                    </p>
+                    <p class="mb-0">
+                        Excess: <field name="excess_amount" class="fw-bold" />
+                    </p>
+                </div>
                 <group>
-                    <field name="sheet_id" readonly="1" />
-                    <field name="currency_id" invisible="1" />
-                    <field name="cash_collected" />
-                    <field name="commission_amount" />
-                    <field name="commission_withheld" />
+                    <group>
+                        <field name="sheet_id" readonly="1" />
+                        <field name="currency_id" invisible="1" />
+                        <field name="cash_collected" />
+                        <field name="cash_banked" />
+                    </group>
+                    <group>
+                        <field name="commission_amount" />
+                        <field name="commission_withheld" />
+                        <field name="cash_to_administration" class="fw-bold" />
+                    </group>
                 </group>
+                <separator string="New Deposits" />
+                <field name="deposit_line_ids">
+                    <list editable="bottom">
+                        <field name="currency_id" column_invisible="1" />
+                        <field name="amount" required="1" />
+                        <field name="voucher_number" required="1" />
+                        <field name="voucher_date" required="1" />
+                        <field name="attachment_name" column_invisible="1" />
+                        <field
+              name="attachment"
+              filename="attachment_name"
+              widget="binary"
+              required="1"
+            />
+                    </list>
+                </field>
+                <button
+          name="action_deposit_the_rest"
+          string="Deposit the rest"
+          type="object"
+          class="btn-link"
+          icon="fa-university"
+          invisible="cash_to_administration &lt;= 0"
+        />
                 <footer>
                     <button
             name="action_seller_close"
