@@ -569,7 +569,9 @@ class CollectionVoucher(models.Model):
         } & set(vals):
             self._raise_if_duplicate_identity_on_write(vals)
         entering = self._cash_replacers_entering_validated_collections(vals)
+        raises = self._amount_raises(vals) if receipt_move is None else {}
         result = super().write(vals)
+        self._put_raises_on_account(raises)
         entering._run_cash_replacement()
         if receipt_move is not None:
             self._move_receipt_money_to_partner(receipt_move)
@@ -740,15 +742,28 @@ class CollectionVoucher(models.Model):
                     limit=1,
                 )
             vals = dict(vals, allocation_id=target.id or False)
+        return vals, {"surplus_kind": self._largest_share_kind(values)}
+
+    @api.model
+    @api.private
+    def _largest_share_kind(self, values):
+        """The document kind ``values`` hold most money on (invoice on a tie)."""
         shares = {}
         for value in values:
             kind = value.receipt_id.document_kind
             shares[kind] = shares.get(kind, 0.0) + (value.amount or 0.0)
         kinds = [kind for kind, _label in DOCUMENT_KIND_SELECTION]
-        surplus_kind = max(
-            kinds, key=lambda kind: (shares.get(kind, 0.0), -kinds.index(kind))
-        )
-        return vals, {"surplus_kind": surplus_kind}
+        return max(kinds, key=lambda kind: (shares.get(kind, 0.0), -kinds.index(kind)))
+
+    @api.model
+    @api.private
+    def _on_account_kind(self, allocation, surplus_kind):
+        """The kind of receipt that keeps money on account on ``allocation``.
+
+        The only kind of debt the allocation has, else ``surplus_kind``.
+        """
+        debt_kinds = set(allocation.line_ids.mapped("document_kind"))
+        return debt_kinds.pop() if len(debt_kinds) == 1 else surplus_kind
 
     @api.private
     def _raise_if_receipt_money_locked(self, values):
@@ -810,12 +825,64 @@ class CollectionVoucher(models.Model):
                 Value._grow_voucher_amount(receipt, self, amount)
                 free = currency.round(free - amount)
             if currency.compare_amounts(free, 0.0) > 0:
-                debt_kinds = set(allocation.line_ids.mapped("document_kind"))
-                kind = (
-                    debt_kinds.pop() if len(debt_kinds) == 1 else plan["surplus_kind"]
-                )
+                kind = self._on_account_kind(allocation, plan["surplus_kind"])
                 receipt = self._partner_move_receipt(allocation, kind)
                 Value._grow_voucher_amount(receipt, self, free)
+
+    @api.private
+    def _amount_raises(self, vals):
+        """``{voucher id: raise}`` for allocated vouchers with receipt values.
+
+        A voucher without receipt values already counts in full on its
+        allocation, and one leaving or changing allocation in the same write
+        has its money placed by that flow, so neither is listed.
+        """
+        if "amount" not in vals or "allocation_id" in vals:
+            return {}
+        raises = {}
+        for voucher in self:
+            if not voucher.allocation_id or not voucher.receipt_value_ids:
+                continue
+            currency = voucher.currency_id
+            raised = currency.round((vals["amount"] or 0.0) - (voucher.amount or 0.0))
+            if currency.compare_amounts(raised, 0.0) > 0:
+                raises[voucher.id] = raised
+        return raises
+
+    @api.private
+    def _put_raises_on_account(self, raises):
+        """Keep each raise on account on the voucher's allocation: paid in advance.
+
+        The raise applies no debt. It goes on the receipt of the only kind of
+        debt the allocation has, else the kind the voucher holds most of, and
+        never beyond the voucher's money left off every receipt. An issued
+        receipt never takes it: the raise is refused.
+        """
+        Value = self.env["collection.receipt.value"]
+        for voucher in self.browse(list(raises)):
+            currency = voucher.currency_id
+            free = currency.round(
+                (voucher.amount or 0.0)
+                - (voucher.replaced_amount or 0.0)
+                - sum(voucher.receipt_value_ids.mapped("amount"))
+            )
+            amount = min(raises[voucher.id], free)
+            if currency.compare_amounts(amount, 0.0) <= 0:
+                continue
+            allocation = voucher.allocation_id
+            kind = self._on_account_kind(
+                allocation, self._largest_share_kind(voucher.receipt_value_ids)
+            )
+            receipt = allocation._receipt_get_or_create(kind)
+            if receipt.state == "issued":
+                raise UserError(
+                    _(
+                        "Voucher %s cannot keep its raised amount on account on "
+                        "an issued collection receipt.",
+                        voucher.name,
+                    )
+                )
+            Value._grow_voucher_amount(receipt, voucher, amount)
 
     @api.private
     def _partner_move_receipt(self, allocation, kind):
@@ -1083,7 +1150,9 @@ class CollectionVoucher(models.Model):
                 return None
             rest = {key: value for key, value in vals.items() if key != "state"}
             if rest:
+                raises = self._amount_raises(rest)
                 super().write(rest)
+                self._put_raises_on_account(raises)
             return self.action_validate_seller()
         if target == "draft":
             # Every way back to draft gives the replaced cash back, so a raw
