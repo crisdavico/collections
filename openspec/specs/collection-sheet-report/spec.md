@@ -107,17 +107,24 @@ touch the ORM). MUST include `company`, `printed_on`, `reference`, `state_label`
 `recon`, `mismatch`, `allocated_collected` (Σ allocation `total_vouchers`, the other
 side of the mismatch). Print MUST include every `allocation_ids` and `voucher_ids` row
 (draft/confirmed; draft/validated_seller/validated_collections). Open-sheet prints MUST
-include drafts. Customer totals MUST equal allocation sums. PDF HTML and XLSX cached
+include drafts. Customer Cobrado and Aplicado MUST equal allocation sums. PDF HTML and XLSX cached
 totals MUST match. Report copy MUST be Spanish Argentina: sheet state labels,
 voucher-block titles (`Transferencia bancaria` / `Cheque` / `Depósito en efectivo` /
 `Otros`), recon labels, and check type (`Común` / `Diferido`). Document rows MUST
-include `invoice_balance`. Customer rows MUST include `debt` (`allocation.total_debt`,
-printed as Saldo Total before Cobrado). `customer_totals` MUST include `debt`. Voucher
+include `invoice_balance` and `advance`. Document blocks MUST list only lines with an
+applied amount, plus one "A cuenta" row (`advance` true) per kind holding money on
+account; that row MUST show the advance in `amount_applied`, while `subtotal_applied`
+and `applied_total` MUST stay applied money and `subtotal_on_account` MUST sum the
+advances, printed as Subtotal a cuenta. Customer rows MUST include `debt` (the Saldo of
+the customer's listed documents, printed as Saldo Total before Cobrado) and `residual`
+(`debt − applied`). `customer_totals` MUST include `debt`. Voucher
 `number` MUST be `voucher_number` for transfers/deposits and `check_number` (or blank)
 for checks — MUST NOT be the COL sequence name. Check rows MUST include `check_bank`,
 `check_type`, and `check_payment_date`. (Previously: Print-includes voucher keys were
 pending/approved/rejected. Clientes omitted Saldo Total so Deuda sin cobrar looked like Cobrado
-− Aplicado.)
+− Aplicado. Documents with nothing applied were listed, customer `debt` was
+`allocation.total_debt`, and the "A cuenta" row carried its amount in the label with
+Aplicado at 0.)
 
 #### Scenario: Primitive nested values
 

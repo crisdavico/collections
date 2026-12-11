@@ -123,6 +123,9 @@ SELLER_DECLARATION_STATES = frozenset({"submitted"})
 DRAFT_SHEET_STATES = frozenset({"open", "submitted", "proposal", "cancelled"})
 CONFIRMED_SHEET_STATE = "closed"
 FROZEN_SHEET_STATES = frozenset({"closed", "cancelled"})
+# Documento label of a Planilla advance row; the XLSX subtotals match it to
+# sum advances apart from applied money.
+ADVANCE_LABEL = "A cuenta"
 # Callers MAY skip ``raise_if_sheet_frozen`` only under these privileged
 # scopes. Chatter ``message_post`` is not a bypass.
 FROZEN_SHEET_BYPASS_SCOPES = frozenset(

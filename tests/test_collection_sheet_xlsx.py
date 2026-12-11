@@ -17,6 +17,7 @@ from odoo.fields import Command
 from odoo.tests import TransactionCase
 
 from odoo.addons.collection.models.collection_common import privileged
+from odoo.addons.collection.report.collection_sheet_xlsx import KEY_COL
 
 from .test_collection_acl import TestCollectionAcl
 from .test_collection_payment import (
@@ -824,6 +825,70 @@ class TestCollectionSheetXlsx(TransactionCase):
         )
         self.assertNotIn("E11-H11", resumen_formula.replace("$", ""))
         self.assertIn("=", resumen_formula)
+
+    def test_xlsx_lists_applied_documents_and_the_advance_apart(self):
+        """XLSX MUST drop unapplied debt and keep the advance out of Aplicado sums.
+
+        The advance shows its amount in Aplicado; the block Subtotal and the
+        customer's Aplicado stay applied money, and "Subtotal a cuenta" sums
+        the advance.
+        """
+        partner = dummy_customer_partner(self.env, customer="XLSX-ADVANCE")
+        sheet = self._create_sheet(force_new=True)
+        voucher = self._create_voucher(partner, sheet, amount=150.0)
+        self._create_allocation(
+            sheet,
+            partner,
+            vouchers=voucher,
+            lines=[
+                self._line_vals(
+                    amount_applied=100.0,
+                    invoice_balance=100.0,
+                    invoice_number="FAC-PAID",
+                ),
+                self._line_vals(
+                    amount_applied=0.0,
+                    invoice_balance=900.0,
+                    invoice_number="FAC-OPEN",
+                ),
+            ],
+        )
+        content, _payload = self._render_xlsx(sheet)
+        worksheet = self._load(content).active
+        cached = self._load(content, data_only=True).active
+        self.assertIsNone(self._cell_with_value(worksheet, "FAC-OPEN"))
+        paid = self._cell_with_value(worksheet, "FAC-PAID")
+        advance = self._cell_with_value(worksheet, "A cuenta")
+        self.assertIsNotNone(paid)
+        self.assertIsNotNone(advance)
+        self.assertEqual(advance.row, paid.row + 1)
+        self.assertEqual(worksheet.cell(advance.row, 7).value, 50.0)
+        # No customer key: the Clientes SUMIFs skip the advance row.
+        self.assertIsNone(worksheet.cell(advance.row, KEY_COL + 1).value)
+        self.assertIsNotNone(worksheet.cell(paid.row, KEY_COL + 1).value)
+        subtotal = worksheet.cell(advance.row + 1, 7)
+        self.assertEqual(worksheet.cell(advance.row + 1, 1).value, "Subtotal")
+        self.assertEqual(
+            str(subtotal.value).replace("$", ""),
+            f'=SUMIF(C{paid.row}:C{advance.row},"<>A cuenta",'
+            f"G{paid.row}:G{advance.row})",
+        )
+        self.assertEqual(cached.cell(subtotal.row, 7).value, 100.0)
+        on_account = worksheet.cell(advance.row + 2, 7)
+        self.assertEqual(worksheet.cell(advance.row + 2, 1).value, "Subtotal a cuenta")
+        self.assertEqual(
+            str(on_account.value).replace("$", ""),
+            f'=SUMIF(C{paid.row}:C{advance.row},"A cuenta",G{paid.row}:G{advance.row})',
+        )
+        self.assertEqual(cached.cell(on_account.row, 7).value, 50.0)
+        debt_header = self._cell_with_value(worksheet, "Saldo Total")
+        customer_row = debt_header.row + 1
+        self.assertEqual(cached.cell(customer_row, debt_header.column).value, 100.0)
+        self.assertEqual(cached.cell(customer_row, debt_header.column + 2).value, 100.0)
+        self.assertEqual(cached.cell(customer_row, debt_header.column + 3).value, 0.0)
+        # The Clientes SUMIF ranges still cover the shifted document rows.
+        aplicado = str(worksheet.cell(customer_row, debt_header.column + 2).value)
+        self.assertIn(f"$G${paid.row}:$G${advance.row}", aplicado)
 
     def test_xlsx_transfer_and_check_comprobante_fields(self):
         """XLSX MUST print voucher_number / check details, never the COL name."""
