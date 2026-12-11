@@ -195,54 +195,49 @@ class CollectionVoucher(models.Model):
     reviewed_at = fields.Datetime(copy=False)
     ocr_document_type = fields.Selection(
         selection=_DOCUMENT_TYPE_SELECTION,
-        string="Document Type",
+        string="OCR Document Type",
         copy=False,
     )
     ocr_amount = fields.Monetary(
-        string="Amount", copy=False, currency_field="currency_id"
+        string="OCR Amount", copy=False, currency_field="currency_id"
     )
-    ocr_from_account = fields.Char(string="From Account", copy=False)
-    ocr_to_account = fields.Char(string="To Account", copy=False)
-    ocr_voucher_number = fields.Char(string="Voucher Number", copy=False)
-    ocr_voucher_date = fields.Date(string="Voucher Date", copy=False)
-    ocr_check_number = fields.Char(string="Check Number", copy=False)
-    ocr_check_bank = fields.Char(string="Check Bank", copy=False)
-    ocr_check_issue_date = fields.Date(string="Check Issue Date", copy=False)
-    ocr_check_payment_date = fields.Date(string="Check Payment Date", copy=False)
+    ocr_from_account = fields.Char(string="OCR From Account", copy=False)
+    ocr_to_account = fields.Char(string="OCR To Account", copy=False)
+    ocr_voucher_number = fields.Char(string="OCR Voucher Number", copy=False)
+    ocr_voucher_date = fields.Date(string="OCR Voucher Date", copy=False)
+    ocr_check_number = fields.Char(string="OCR Check Number", copy=False)
+    ocr_check_bank = fields.Char(string="OCR Check Bank", copy=False)
+    ocr_check_issue_date = fields.Date(string="OCR Check Issue Date", copy=False)
+    ocr_check_payment_date = fields.Date(string="OCR Check Payment Date", copy=False)
     ocr_check_type = fields.Selection(
         selection=list(CHECK_TYPE_SELECTION),
-        string="Check Type",
+        string="OCR Check Type",
         copy=False,
     )
     ocr_retention_kind = fields.Selection(
         selection=_RETENTION_KIND_SELECTION,
-        string="Retention Kind",
+        string="OCR Retention Kind",
         copy=False,
     )
     seller_document_type = fields.Selection(
         selection=_DOCUMENT_TYPE_SELECTION,
-        string="Document Type",
         copy=False,
     )
-    seller_amount = fields.Monetary(
-        string="Amount", copy=False, currency_field="currency_id"
-    )
-    seller_from_account = fields.Char(string="From Account", copy=False)
-    seller_to_account = fields.Char(string="To Account", copy=False)
-    seller_voucher_number = fields.Char(string="Voucher Number", copy=False)
-    seller_voucher_date = fields.Date(string="Voucher Date", copy=False)
-    seller_check_number = fields.Char(string="Check Number", copy=False)
-    seller_check_bank = fields.Char(string="Check Bank", copy=False)
-    seller_check_issue_date = fields.Date(string="Check Issue Date", copy=False)
-    seller_check_payment_date = fields.Date(string="Check Payment Date", copy=False)
+    seller_amount = fields.Monetary(copy=False, currency_field="currency_id")
+    seller_from_account = fields.Char(copy=False)
+    seller_to_account = fields.Char(copy=False)
+    seller_voucher_number = fields.Char(copy=False)
+    seller_voucher_date = fields.Date(copy=False)
+    seller_check_number = fields.Char(copy=False)
+    seller_check_bank = fields.Char(copy=False)
+    seller_check_issue_date = fields.Date(copy=False)
+    seller_check_payment_date = fields.Date(copy=False)
     seller_check_type = fields.Selection(
         selection=list(CHECK_TYPE_SELECTION),
-        string="Check Type",
         copy=False,
     )
     seller_retention_kind = fields.Selection(
         selection=_RETENTION_KIND_SELECTION,
-        string="Retention Kind",
         copy=False,
     )
 

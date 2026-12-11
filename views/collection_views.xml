@@ -255,50 +255,63 @@
                         </page>
                         <page string="Raw OCR">
                             <group string="Payment">
-                                <field name="ocr_document_type" readonly="1" />
-                                <field name="ocr_amount" readonly="1" />
+                                <field
+                  name="ocr_document_type"
+                  string="Document Type"
+                  readonly="1"
+                />
+                                <field name="ocr_amount" string="Amount" readonly="1" />
                                 <field
                   name="ocr_from_account"
+                  string="From Account"
                   readonly="1"
                   invisible="ocr_document_type != 'bank_transfer' and document_type != 'bank_transfer'"
                 />
                                 <field
                   name="ocr_to_account"
+                  string="To Account"
                   readonly="1"
                   invisible="ocr_document_type != 'bank_transfer' and document_type != 'bank_transfer'"
                 />
                                 <field
                   name="ocr_voucher_number"
+                  string="Voucher Number"
                   readonly="1"
                   invisible="ocr_document_type != 'bank_transfer' and document_type != 'bank_transfer' and ocr_document_type != 'seller_deposit' and document_type != 'seller_deposit'"
                 />
                                 <field
                   name="ocr_voucher_date"
+                  string="Voucher Date"
                   readonly="1"
                   invisible="ocr_document_type != 'bank_transfer' and document_type != 'bank_transfer' and ocr_document_type != 'seller_deposit' and document_type != 'seller_deposit'"
                 />
                                 <field
                   name="ocr_check_number"
+                  string="Check Number"
                   readonly="1"
                   invisible="ocr_document_type not in ('check', 'echeck') and document_type not in ('check', 'echeck')"
                 />
                                 <field
                   name="ocr_check_bank"
+                  string="Check Bank"
                   readonly="1"
                   invisible="ocr_document_type not in ('check', 'echeck') and document_type not in ('check', 'echeck')"
                 />
                                 <field
                   name="ocr_check_type"
+                  string="Check Type"
                   readonly="1"
                   invisible="ocr_document_type not in ('check', 'echeck') and document_type not in ('check', 'echeck')"
                 />
                                 <field
                   name="ocr_check_issue_date"
+                  string="Check Issue Date"
                   readonly="1"
                   invisible="ocr_document_type not in ('check', 'echeck') and document_type not in ('check', 'echeck')"
                 />
                                 <field
                   name="ocr_check_payment_date"
+                  string="Check Payment Date"
                   readonly="1"
                   invisible="ocr_document_type not in ('check', 'echeck') and document_type not in ('check', 'echeck')"
                 />
@@ -306,50 +319,67 @@
                         </page>
                         <page string="Seller Confirmed">
                             <group string="Payment">
-                                <field name="seller_document_type" readonly="1" />
-                                <field name="seller_amount" readonly="1" />
+                                <field
+                  name="seller_document_type"
+                  string="Document Type"
+                  readonly="1"
+                />
+                                <field
+                  name="seller_amount"
+                  string="Amount"
+                  readonly="1"
+                />
                                 <field
                   name="seller_from_account"
+                  string="From Account"
                   readonly="1"
                   invisible="seller_document_type != 'bank_transfer' and document_type != 'bank_transfer'"
                 />
                                 <field
                   name="seller_to_account"
+                  string="To Account"
                   readonly="1"
                   invisible="seller_document_type != 'bank_transfer' and document_type != 'bank_transfer'"
                 />
                                 <field
                   name="seller_voucher_number"
+                  string="Voucher Number"
                   readonly="1"
                   invisible="seller_document_type != 'bank_transfer' and document_type != 'bank_transfer' and seller_document_type != 'seller_deposit' and document_type != 'seller_deposit'"
                 />
                                 <field
                   name="seller_voucher_date"
+                  string="Voucher Date"
                   readonly="1"
                   invisible="seller_document_type != 'bank_transfer' and document_type != 'bank_transfer' and seller_document_type != 'seller_deposit' and document_type != 'seller_deposit'"
                 />
                                 <field
                   name="seller_check_number"
+                  string="Check Number"
                   readonly="1"
                   invisible="seller_document_type not in ('check', 'echeck') and document_type not in ('check', 'echeck')"
                 />
                                 <field
                   name="seller_check_bank"
+                  string="Check Bank"
                   readonly="1"
                   invisible="seller_document_type not in ('check', 'echeck') and document_type not in ('check', 'echeck')"
                 />
                                 <field
                   name="seller_check_type"
+                  string="Check Type"
                   readonly="1"
                   invisible="seller_document_type not in ('check', 'echeck') and document_type not in ('check', 'echeck')"
                 />
                                 <field
                   name="seller_check_issue_date"
+                  string="Check Issue Date"
                   readonly="1"
                   invisible="seller_document_type not in ('check', 'echeck') and document_type not in ('check', 'echeck')"
                 />
                                 <field
                   name="seller_check_payment_date"
+                  string="Check Payment Date"
                   readonly="1"
                   invisible="seller_document_type not in ('check', 'echeck') and document_type not in ('check', 'echeck')"
                 />
