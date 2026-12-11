@@ -10,9 +10,13 @@
           role="alert"
           invisible="excess_amount &lt;= 0"
         >
-                    Deposits and the commission kept exceed the cash collected by
-                    <field name="excess_amount" class="fw-bold" />.
-                    You can still close; administration will see a note on the sheet.
+                    <p class="mb-0">
+                        Deposits and the commission kept exceed the cash collected.
+                        You can still close; administration will see a note on the sheet.
+                    </p>
+                    <p class="mb-0">
+                        Excess: <field name="excess_amount" class="fw-bold" />
+                    </p>
                 </div>
                 <group>
                     <group>
