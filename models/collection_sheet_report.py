@@ -5,10 +5,10 @@ from datetime import date
 
 from odoo import api, fields, models
 from odoo.exceptions import UserError, ValidationError
-from odoo.tools.misc import formatLang
 from odoo.tools.translate import _
 
 from .collection_common import (
+    ADVANCE_LABEL,
     FROZEN_SHEET_STATES,
     SELLER_DECLARATION_STATES,
     is_privileged,
@@ -340,8 +340,8 @@ class CollectionSheetReport(models.Model):
         currency = self._collection_report_currency()
         partners = self.allocation_ids.partner_id | self.voucher_ids.partner_id
         codes = self._collection_report_customer_codes(partners)
-        customers = self._collection_report_customers(codes)
         document_blocks = self._collection_report_document_blocks(codes)
+        customers = self._collection_report_customers(codes, document_blocks)
         voucher_blocks = self._collection_report_voucher_blocks(codes)
         collected_total = sum(block["subtotal"] for block in voucher_blocks)
         applied_total = sum(block["subtotal_applied"] for block in document_blocks)
@@ -441,13 +441,26 @@ class CollectionSheetReport(models.Model):
         return codes
 
     @api.private
-    def _collection_report_customers(self, codes):
-        """Customer rows sorted coded-first, then code, then name."""
+    def _collection_report_customers(self, codes, document_blocks):
+        """Customer rows sorted coded-first, then code, then name.
+
+        Saldo Total is the Saldo of the customer's listed documents, the rows
+        the XLSX SUMIFs add up, so unapplied debt stays off it too.
+        """
         self.ensure_one()
+        debts = {}
+        for block in document_blocks:
+            for row in block["rows"]:
+                if not row["advance"]:
+                    debts[row["partner_id"]] = (
+                        debts.get(row["partner_id"], 0.0) + row["invoice_balance"]
+                    )
         rows = []
         for allocation in self.allocation_ids:
             partner = allocation.partner_id
             code = codes.get(partner.id, "") or ""
+            debt = debts.get(partner.id, 0.0)
+            applied = allocation.total_applied or 0.0
             rows.append(
                 (
                     self._collection_report_code_sort(code, partner.name),
@@ -455,10 +468,10 @@ class CollectionSheetReport(models.Model):
                         "partner_id": partner.id,
                         "code": code,
                         "name": partner.name or "",
-                        "debt": allocation.total_debt or 0.0,
+                        "debt": debt,
                         "collected": allocation.total_vouchers or 0.0,
-                        "applied": allocation.total_applied or 0.0,
-                        "residual": allocation.residual or 0.0,
+                        "applied": applied,
+                        "residual": debt - applied,
                     },
                 )
             )
@@ -539,9 +552,13 @@ class CollectionSheetReport(models.Model):
             kind = line.document_kind or "invoice"
             if kind not in grouped:
                 continue
+            applied = line.amount_applied or 0.0
+            # The Planilla lists what this sheet paid: open debt with nothing
+            # applied stays off it.
+            if currency.is_zero(applied):
+                continue
             partner = line.allocation_id.partner_id
             code = codes.get(partner.id, "") or ""
-            applied = line.amount_applied or 0.0
             commission = self._collection_line_commission(line, percent, currency)
             grouped[kind].append(
                 (
@@ -560,6 +577,7 @@ class CollectionSheetReport(models.Model):
                         "amount_applied": applied,
                         "commission": commission,
                         "on_account": 0.0,
+                        "advance": False,
                     },
                 )
             )
@@ -570,7 +588,6 @@ class CollectionSheetReport(models.Model):
             for kind, advance in advances.items():
                 if currency.is_zero(advance):
                     continue
-                label = formatLang(self.env, advance, currency_obj=currency)
                 grouped[kind].append(
                     (
                         self._collection_report_code_sort(code, partner.name)
@@ -579,18 +596,19 @@ class CollectionSheetReport(models.Model):
                             "partner_id": partner.id,
                             "code": code,
                             "name": partner.name or "",
-                            # The amount rides in the label: the Aplicado
-                            # column (and the XLSX SUMs over it) stays applied
-                            # money only.
-                            "invoice_number": f"A cuenta ({label})",
+                            # The advance shows in the Aplicado column, but
+                            # the Aplicado subtotals stay applied money only:
+                            # it is summed apart as subtotal_on_account.
+                            "invoice_number": ADVANCE_LABEL,
                             "due_date": False,
                             "issue_date": False,
                             "invoice_balance": 0.0,
-                            "amount_applied": 0.0,
+                            "amount_applied": advance,
                             "commission": self._collection_advance_commission(
                                 kind, advance, percent, currency
                             ),
                             "on_account": advance,
+                            "advance": True,
                         },
                     )
                 )
@@ -605,7 +623,9 @@ class CollectionSheetReport(models.Model):
                 {
                     "kind": kind,
                     "rows": rows,
-                    "subtotal_applied": sum(row["amount_applied"] for row in rows),
+                    "subtotal_applied": sum(
+                        row["amount_applied"] for row in rows if not row["advance"]
+                    ),
                     "subtotal_on_account": sum(row["on_account"] for row in rows),
                     "subtotal_commission": sum(row["commission"] for row in rows),
                 }

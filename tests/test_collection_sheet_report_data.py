@@ -883,10 +883,10 @@ class TestCollectionSheetReportData(TransactionCase):
         self.assertEqual(sheet.commission_amount, 100.0)
 
     def test_planilla_lists_the_advance_with_its_commission(self):
-        """Each kind's block MUST show an "A cuenta" row; applied stays applied.
+        """Each kind's block MUST show an "A cuenta" row with its amount.
 
-        The advance rides in the row label, never in the Aplicado column the
-        XLSX sums per block and per customer.
+        The advance fills the row's Aplicado cell, but the Aplicado subtotal
+        and total stay applied money: the advance has its own subtotal.
         """
         sheet, _voucher = self._advance(12100.0, document_kind="quotation")
         payload = sheet._collection_report_data()
@@ -896,14 +896,60 @@ class TestCollectionSheetReportData(TransactionCase):
         block = payload["document_blocks"][0]
         self.assertEqual(len(block["rows"]), 1)
         row = block["rows"][0]
-        self.assertTrue(row["invoice_number"].startswith("A cuenta ("))
+        self.assertEqual(row["invoice_number"], "A cuenta")
+        self.assertTrue(row["advance"])
         self.assertEqual(row["on_account"], 12100.0)
-        self.assertEqual(row["amount_applied"], 0.0)
+        self.assertEqual(row["amount_applied"], 12100.0)
         self.assertEqual(row["commission"], 605.0)
         self.assertEqual(block["subtotal_on_account"], 12100.0)
         self.assertEqual(block["subtotal_applied"], 0.0)
         self.assertEqual(payload["applied_total"], 0.0)
         self.assertEqual(block["subtotal_commission"], sheet.commission_amount)
+
+    def test_planilla_drops_documents_with_nothing_applied(self):
+        """The Planilla MUST list only applied documents and advances.
+
+        A customer's Saldo Total and Deuda sin cobrar count the listed
+        documents only.
+        """
+        sheet = self._create_sheet()
+        partner = dummy_customer_partner(self.env, customer="RPT-APPLIED-ONLY")
+        voucher = self._create_voucher(partner, sheet, amount=190.0)
+        self._create_allocation(
+            sheet,
+            partner,
+            vouchers=voucher,
+            lines=[
+                self._line_vals(
+                    amount_applied=100.0, invoice_balance=100.0, invoice_number="P-1"
+                ),
+                self._line_vals(
+                    amount_applied=0.0, invoice_balance=500.0, invoice_number="P-2"
+                ),
+                self._line_vals(
+                    amount_applied=40.0, invoice_balance=100.0, invoice_number="P-3"
+                ),
+            ],
+        )
+        payload = sheet._collection_report_data()
+        block = payload["document_blocks"][0]
+        self.assertEqual(
+            [row["invoice_number"] for row in block["rows"]],
+            ["P-1", "P-3", "A cuenta"],
+        )
+        self.assertEqual(
+            [row["advance"] for row in block["rows"]], [False, False, True]
+        )
+        self.assertEqual(block["rows"][-1]["amount_applied"], 50.0)
+        self.assertEqual(block["subtotal_applied"], 140.0)
+        self.assertEqual(block["subtotal_on_account"], 50.0)
+        self.assertEqual(payload["applied_total"], 140.0)
+        customer = payload["customers"][0]
+        self.assertEqual(customer["debt"], 200.0)
+        self.assertEqual(customer["applied"], 140.0)
+        self.assertEqual(customer["residual"], 60.0)
+        self.assertEqual(payload["customer_totals"]["debt"], 200.0)
+        self.assertEqual(payload["customer_totals"]["residual"], 60.0)
 
     def test_planilla_renders_the_advance_row(self):
         """The PDF and the XLSX MUST render a sheet holding an advance."""
@@ -919,7 +965,8 @@ class TestCollectionSheetReportData(TransactionCase):
                     "collection.action_report_collection_sheet", sheet.ids
                 )
             )
-        self.assertIn("A cuenta (", html.decode())
+        self.assertIn("A cuenta", html.decode())
+        self.assertIn("Subtotal a cuenta", html.decode())
         content = self.env["collection.sheet.xlsx"]._render_xlsx(
             sheet._collection_report_data()
         )

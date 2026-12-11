@@ -365,6 +365,19 @@
                     />
                                     </td>
                                 </tr>
+                                <tr
+                  t-if="block['subtotal_on_account']"
+                  class="o_cs_sub"
+                >
+                                    <td colspan="5">Subtotal a cuenta</td>
+                                    <td class="o_cs_num">
+                                        <span
+                      t-out="block['subtotal_on_account']"
+                      t-options="money"
+                    />
+                                    </td>
+                                    <td />
+                                </tr>
                             </tbody>
                         </table>
                     </t>

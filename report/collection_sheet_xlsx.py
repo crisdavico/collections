@@ -9,6 +9,8 @@ import xlsxwriter
 
 from odoo import api, models
 
+from ..models.collection_common import ADVANCE_LABEL
+
 NAVY = "#1F4E79"
 NAVY_DARK = "#1F3864"
 HDR_BLUE = "#DBE5F1"
@@ -245,20 +247,26 @@ def _sum_or_zero(ws, row, col, first, last, fmt, cached):
     )
 
 
-def _section_span(start, n_rows):
-    """Return (first, last, footer, next_row) for title + header + n data + footer."""
+def _section_span(start, n_rows, extra_footers=0):
+    """Return (first, last, footer, next_row) for title + header + n data + footer.
+
+    ``extra_footers`` rows follow the footer, before the blank spacer row.
+    """
     first = start + 2 if n_rows else None
     last = start + 1 + n_rows if n_rows else None
     footer = start + 2 + n_rows
-    return first, last, footer, footer + 2
+    return first, last, footer, footer + 2 + extra_footers
 
 
-def _data_ranges(start, counts):
-    """Return data ranges and the total row for stacked section blocks."""
+def _data_ranges(start, spans):
+    """Return data ranges and the total row for stacked section blocks.
+
+    ``spans`` holds ``(n_rows, extra_footers)`` per block.
+    """
     cursor = start
     ranges = []
-    for n_rows in counts:
-        first, last, _footer, cursor = _section_span(cursor, n_rows)
+    for n_rows, extra_footers in spans:
+        first, last, _footer, cursor = _section_span(cursor, n_rows, extra_footers)
         if first is not None:
             ranges.append((first, last))
     return ranges, cursor
@@ -284,6 +292,23 @@ def _sumif_formula(criteria_row, ranges, sum_col):
     return "=" + "+".join(parts)
 
 
+def _has_advance(block):
+    return any(row.get("advance") for row in block.get("rows") or ())
+
+
+def _document_span(block):
+    """``(n_rows, extra_footers)``: a block with advances adds their subtotal."""
+    return len(block.get("rows") or []), 1 if _has_advance(block) else 0
+
+
+def _advance_sumif(first, last, criteria, col):
+    """SUMIF a document column by whether the Documento cell is an advance."""
+    return (
+        f'=SUMIF({_abs_range(first, last, 2)},"{criteria}",'
+        f"{_abs_range(first, last, col)})"
+    )
+
+
 def _customer_keys(payload):
     """Number each Clientes row 1..n by partner (name only for bare payloads)."""
     keys = {}
@@ -303,14 +328,15 @@ def _customer_detail_ranges(payload, customer_start):
     """Document/voucher data ranges that sit below the Clientes section."""
     n_customers = len(payload.get("customers") or [])
     _, _, _, after_customers = _section_span(customer_start, n_customers)
-    document_counts = [
-        len(block.get("rows") or []) for block in payload.get("document_blocks") or ()
+    document_spans = [
+        _document_span(block) for block in payload.get("document_blocks") or ()
     ]
-    document_ranges, document_total = _data_ranges(after_customers, document_counts)
-    voucher_counts = [
-        len(block.get("rows") or []) for block in payload.get("voucher_blocks") or ()
+    document_ranges, document_total = _data_ranges(after_customers, document_spans)
+    voucher_spans = [
+        (len(block.get("rows") or []), 0)
+        for block in payload.get("voucher_blocks") or ()
     ]
-    voucher_ranges, _ = _data_ranges(document_total + 2, voucher_counts)
+    voucher_ranges, _ = _data_ranges(document_total + 2, voucher_spans)
     return document_ranges, voucher_ranges
 
 
@@ -617,8 +643,11 @@ def _write_documents(ws, fmt, payload, start):
     for block in payload.get("document_blocks") or ():
         title = _KIND_TITLES.get(block.get("kind"), block.get("kind") or "")
         rows = block.get("rows") or []
+        has_advance = _has_advance(block)
         block_start = cursor
-        first, last, sub_row, cursor = _section_span(block_start, len(rows))
+        first, last, sub_row, cursor = _section_span(
+            block_start, *_document_span(block)
+        )
         _write_section(ws, fmt, block_start, title)
         _write_headers(
             ws,
@@ -638,7 +667,10 @@ def _write_documents(ws, fmt, payload, start):
             data_row = first + index
             _write(ws, data_row, 0, item.get("code") or "", fmt["data"])
             _write(ws, data_row, 1, item.get("name") or "", fmt["data"])
-            _write_key(ws, data_row, keys, item)
+            # No key on an advance: the Clientes SUMIFs add up debt and
+            # applied money only.
+            if not item.get("advance"):
+                _write_key(ws, data_row, keys, item)
             _merge(ws, data_row, 2, 3, item.get("invoice_number") or "", fmt["data"])
             _write(ws, data_row, 4, _date_cell(item.get("due_date")), fmt["data_date"])
             _write(
@@ -653,15 +685,37 @@ def _write_documents(ws, fmt, payload, start):
             )
             _write(ws, data_row, 7, item.get("commission") or 0.0, fmt["data_money"])
         _merge(ws, sub_row, 0, 5, "Subtotal", fmt["sub"])
-        _sum_or_zero(
-            ws,
-            sub_row,
-            6,
-            first,
-            last,
-            fmt["sub_money"],
-            block.get("subtotal_applied") or 0.0,
-        )
+        if has_advance:
+            # The advances fill Aplicado too; the Subtotal keeps applied
+            # money and "Subtotal a cuenta" below sums the advances.
+            _formula(
+                ws,
+                sub_row,
+                6,
+                _advance_sumif(first, last, f"<>{ADVANCE_LABEL}", 6),
+                fmt["sub_money"],
+                block.get("subtotal_applied") or 0.0,
+            )
+            _merge(ws, sub_row + 1, 0, 5, "Subtotal a cuenta", fmt["sub"])
+            _formula(
+                ws,
+                sub_row + 1,
+                6,
+                _advance_sumif(first, last, ADVANCE_LABEL, 6),
+                fmt["sub_money"],
+                block.get("subtotal_on_account") or 0.0,
+            )
+            _write(ws, sub_row + 1, 7, "", fmt["sub_money"])
+        else:
+            _sum_or_zero(
+                ws,
+                sub_row,
+                6,
+                first,
+                last,
+                fmt["sub_money"],
+                block.get("subtotal_applied") or 0.0,
+            )
         _sum_or_zero(
             ws,
             sub_row,
