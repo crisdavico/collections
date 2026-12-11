@@ -354,8 +354,7 @@ msgstr ""
 #. module: collection
 #: model:ir.model.fields,field_description:collection.field_collection_receipt_value__amount
 #: model:ir.model.fields,field_description:collection.field_collection_voucher__amount
-#: model:ir.model.fields,field_description:collection.field_collection_voucher__ocr_amount
-#: model:ir.model.fields,field_description:collection.field_collection_voucher__seller_amount
+#: model_terms:ir.ui.view,arch_db:collection.view_collection_voucher_form
 msgid "Amount"
 msgstr ""
 
@@ -716,36 +715,31 @@ msgstr ""
 
 #. module: collection
 #: model:ir.model.fields,field_description:collection.field_collection_voucher__check_bank
-#: model:ir.model.fields,field_description:collection.field_collection_voucher__ocr_check_bank
-#: model:ir.model.fields,field_description:collection.field_collection_voucher__seller_check_bank
+#: model_terms:ir.ui.view,arch_db:collection.view_collection_voucher_form
 msgid "Check Bank"
 msgstr ""
 
 #. module: collection
 #: model:ir.model.fields,field_description:collection.field_collection_voucher__check_issue_date
-#: model:ir.model.fields,field_description:collection.field_collection_voucher__ocr_check_issue_date
-#: model:ir.model.fields,field_description:collection.field_collection_voucher__seller_check_issue_date
+#: model_terms:ir.ui.view,arch_db:collection.view_collection_voucher_form
 msgid "Check Issue Date"
 msgstr ""
 
 #. module: collection
 #: model:ir.model.fields,field_description:collection.field_collection_voucher__check_number
-#: model:ir.model.fields,field_description:collection.field_collection_voucher__ocr_check_number
-#: model:ir.model.fields,field_description:collection.field_collection_voucher__seller_check_number
+#: model_terms:ir.ui.view,arch_db:collection.view_collection_voucher_form
 msgid "Check Number"
 msgstr ""
 
 #. module: collection
 #: model:ir.model.fields,field_description:collection.field_collection_voucher__check_payment_date
-#: model:ir.model.fields,field_description:collection.field_collection_voucher__ocr_check_payment_date
-#: model:ir.model.fields,field_description:collection.field_collection_voucher__seller_check_payment_date
+#: model_terms:ir.ui.view,arch_db:collection.view_collection_voucher_form
 msgid "Check Payment Date"
 msgstr ""
 
 #. module: collection
 #: model:ir.model.fields,field_description:collection.field_collection_voucher__check_type
-#: model:ir.model.fields,field_description:collection.field_collection_voucher__ocr_check_type
-#: model:ir.model.fields,field_description:collection.field_collection_voucher__seller_check_type
+#: model_terms:ir.ui.view,arch_db:collection.view_collection_voucher_form
 msgid "Check Type"
 msgstr ""
 
@@ -1580,8 +1574,7 @@ msgstr ""
 
 #. module: collection
 #: model:ir.model.fields,field_description:collection.field_collection_voucher__document_type
-#: model:ir.model.fields,field_description:collection.field_collection_voucher__ocr_document_type
-#: model:ir.model.fields,field_description:collection.field_collection_voucher__seller_document_type
+#: model_terms:ir.ui.view,arch_db:collection.view_collection_voucher_form
 #: model_terms:ir.ui.view,arch_db:collection.view_collection_voucher_search
 msgid "Document Type"
 msgstr ""
@@ -1917,8 +1910,7 @@ msgstr ""
 
 #. module: collection
 #: model:ir.model.fields,field_description:collection.field_collection_voucher__from_account
-#: model:ir.model.fields,field_description:collection.field_collection_voucher__ocr_from_account
-#: model:ir.model.fields,field_description:collection.field_collection_voucher__seller_from_account
+#: model_terms:ir.ui.view,arch_db:collection.view_collection_voucher_form
 msgid "From Account"
 msgstr ""
 
@@ -2395,6 +2387,66 @@ msgstr ""
 #. module: collection
 #: model_terms:ir.ui.view,arch_db:collection.report_collection_sheet_document
 msgid "Nº Comprobante"
+msgstr ""
+
+#. module: collection
+#: model:ir.model.fields,field_description:collection.field_collection_voucher__ocr_amount
+msgid "OCR Amount"
+msgstr ""
+
+#. module: collection
+#: model:ir.model.fields,field_description:collection.field_collection_voucher__ocr_check_bank
+msgid "OCR Check Bank"
+msgstr ""
+
+#. module: collection
+#: model:ir.model.fields,field_description:collection.field_collection_voucher__ocr_check_issue_date
+msgid "OCR Check Issue Date"
+msgstr ""
+
+#. module: collection
+#: model:ir.model.fields,field_description:collection.field_collection_voucher__ocr_check_number
+msgid "OCR Check Number"
+msgstr ""
+
+#. module: collection
+#: model:ir.model.fields,field_description:collection.field_collection_voucher__ocr_check_payment_date
+msgid "OCR Check Payment Date"
+msgstr ""
+
+#. module: collection
+#: model:ir.model.fields,field_description:collection.field_collection_voucher__ocr_check_type
+msgid "OCR Check Type"
+msgstr ""
+
+#. module: collection
+#: model:ir.model.fields,field_description:collection.field_collection_voucher__ocr_document_type
+msgid "OCR Document Type"
+msgstr ""
+
+#. module: collection
+#: model:ir.model.fields,field_description:collection.field_collection_voucher__ocr_from_account
+msgid "OCR From Account"
+msgstr ""
+
+#. module: collection
+#: model:ir.model.fields,field_description:collection.field_collection_voucher__ocr_retention_kind
+msgid "OCR Retention Kind"
+msgstr ""
+
+#. module: collection
+#: model:ir.model.fields,field_description:collection.field_collection_voucher__ocr_to_account
+msgid "OCR To Account"
+msgstr ""
+
+#. module: collection
+#: model:ir.model.fields,field_description:collection.field_collection_voucher__ocr_voucher_date
+msgid "OCR Voucher Date"
+msgstr ""
+
+#. module: collection
+#: model:ir.model.fields,field_description:collection.field_collection_voucher__ocr_voucher_number
+msgid "OCR Voucher Number"
 msgstr ""
 
 #. module: collection
@@ -3058,9 +3110,7 @@ msgid "Retention Certificate"
 msgstr ""
 
 #. module: collection
-#: model:ir.model.fields,field_description:collection.field_collection_voucher__ocr_retention_kind
 #: model:ir.model.fields,field_description:collection.field_collection_voucher__retention_kind
-#: model:ir.model.fields,field_description:collection.field_collection_voucher__seller_retention_kind
 msgid "Retention Kind"
 msgstr ""
 
@@ -3172,6 +3222,11 @@ msgid "Seller"
 msgstr ""
 
 #. module: collection
+#: model:ir.model.fields,field_description:collection.field_collection_voucher__seller_amount
+msgid "Seller Amount"
+msgstr ""
+
+#. module: collection
 #: model:ir.model.fields,field_description:collection.field_collection_company_settings__seller_binding_ids
 #: model:ir.model.fields,field_description:collection.field_collection_connector__seller_binding_ids
 #: model:ir.model.fields,field_description:collection.field_res_config_settings__seller_binding_ids
@@ -3181,6 +3236,31 @@ msgstr ""
 #. module: collection
 #: model_terms:ir.ui.view,arch_db:collection.view_collection_connector_form
 msgid "Seller Bindings"
+msgstr ""
+
+#. module: collection
+#: model:ir.model.fields,field_description:collection.field_collection_voucher__seller_check_bank
+msgid "Seller Check Bank"
+msgstr ""
+
+#. module: collection
+#: model:ir.model.fields,field_description:collection.field_collection_voucher__seller_check_issue_date
+msgid "Seller Check Issue Date"
+msgstr ""
+
+#. module: collection
+#: model:ir.model.fields,field_description:collection.field_collection_voucher__seller_check_number
+msgid "Seller Check Number"
+msgstr ""
+
+#. module: collection
+#: model:ir.model.fields,field_description:collection.field_collection_voucher__seller_check_payment_date
+msgid "Seller Check Payment Date"
+msgstr ""
+
+#. module: collection
+#: model:ir.model.fields,field_description:collection.field_collection_voucher__seller_check_type
+msgid "Seller Check Type"
 msgstr ""
 
 #. module: collection
@@ -3229,6 +3309,36 @@ msgstr ""
 #: model:collection.document.type,name:collection.document_type_seller_deposit
 #: model_terms:ir.ui.view,arch_db:collection.view_collection_voucher_search
 msgid "Seller Deposit"
+msgstr ""
+
+#. module: collection
+#: model:ir.model.fields,field_description:collection.field_collection_voucher__seller_document_type
+msgid "Seller Document Type"
+msgstr ""
+
+#. module: collection
+#: model:ir.model.fields,field_description:collection.field_collection_voucher__seller_from_account
+msgid "Seller From Account"
+msgstr ""
+
+#. module: collection
+#: model:ir.model.fields,field_description:collection.field_collection_voucher__seller_retention_kind
+msgid "Seller Retention Kind"
+msgstr ""
+
+#. module: collection
+#: model:ir.model.fields,field_description:collection.field_collection_voucher__seller_to_account
+msgid "Seller To Account"
+msgstr ""
+
+#. module: collection
+#: model:ir.model.fields,field_description:collection.field_collection_voucher__seller_voucher_date
+msgid "Seller Voucher Date"
+msgstr ""
+
+#. module: collection
+#: model:ir.model.fields,field_description:collection.field_collection_voucher__seller_voucher_number
+msgid "Seller Voucher Number"
 msgstr ""
 
 #. module: collection
@@ -3664,9 +3774,8 @@ msgid "Tipo de documento"
 msgstr ""
 
 #. module: collection
-#: model:ir.model.fields,field_description:collection.field_collection_voucher__ocr_to_account
-#: model:ir.model.fields,field_description:collection.field_collection_voucher__seller_to_account
 #: model:ir.model.fields,field_description:collection.field_collection_voucher__to_account
+#: model_terms:ir.ui.view,arch_db:collection.view_collection_voucher_form
 msgid "To Account"
 msgstr ""
 
@@ -3922,16 +4031,14 @@ msgid "Voucher Count"
 msgstr ""
 
 #. module: collection
-#: model:ir.model.fields,field_description:collection.field_collection_voucher__ocr_voucher_date
-#: model:ir.model.fields,field_description:collection.field_collection_voucher__seller_voucher_date
 #: model:ir.model.fields,field_description:collection.field_collection_voucher__voucher_date
+#: model_terms:ir.ui.view,arch_db:collection.view_collection_voucher_form
 msgid "Voucher Date"
 msgstr ""
 
 #. module: collection
-#: model:ir.model.fields,field_description:collection.field_collection_voucher__ocr_voucher_number
-#: model:ir.model.fields,field_description:collection.field_collection_voucher__seller_voucher_number
 #: model:ir.model.fields,field_description:collection.field_collection_voucher__voucher_number
+#: model_terms:ir.ui.view,arch_db:collection.view_collection_voucher_form
 msgid "Voucher Number"
 msgstr ""
 
