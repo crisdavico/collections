@@ -4127,6 +4127,16 @@ msgstr "Comprobante"
 #. odoo-python
 #: code:addons/collection/models/collection_voucher.py:0
 msgid ""
+"Voucher %s cannot keep its raised amount on account on an issued collection "
+"receipt."
+msgstr ""
+"El comprobante %s no puede dejar su monto aumentado a cuenta en un recibo de"
+" cobranza emitido."
+
+#. module: collection
+#. odoo-python
+#: code:addons/collection/models/collection_voucher.py:0
+msgid ""
 "Voucher %s cannot move its money to an issued collection receipt of its new "
 "customer."
 msgstr ""

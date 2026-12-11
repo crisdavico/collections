@@ -22,11 +22,15 @@ has, or, with debt of both kinds or none, to the kind the voucher held most of. 
 an allocation for the new customer the money stays free; money on an issued receipt, an
 issued receipt of the new customer that would take it, or a cash swap refuses the
 change, and an allocated voucher without receipt values still has to leave its
-allocation first. Collection sheets group a seller's vouchers through `open` → Seller
-Close → `submitted` (Submitted by Seller; PDF Rendida) → Confirm → `proposal` → Close →
-`closed`. Submitted, Proposal, or Closed sheets may Cancel to `cancelled`; Reinstate
-brings a `cancelled` sheet back to `submitted`. A Collections User can Reset to Open
-from any later state: receipts and allocations go back to draft, the ERP mark is
+allocation first. Raising the amount of a voucher that holds receipt values keeps the
+raise on account, paid in advance: it applies no debt and goes on the allocation's
+receipt of its only kind of debt, or, with debt of both kinds or none, of the kind the
+voucher holds most of; an issued receipt that would take it refuses the raise, and a
+lower amount moves no money. Collection sheets group a seller's vouchers through `open`
+→ Seller Close → `submitted` (Submitted by Seller; PDF Rendida) → Confirm → `proposal` →
+Close → `closed`. Submitted, Proposal, or Closed sheets may Cancel to `cancelled`;
+Reinstate brings a `cancelled` sheet back to `submitted`. A Collections User can Reset
+to Open from any later state: receipts and allocations go back to draft, the ERP mark is
 cleared, the seller commission is removed and the declaration cleared, so the sheet can
 be corrected, amended by the agent or deleted. It is refused while the seller has
 another open sheet, and on a sheet marked Entered in the ERP it needs a Collections
