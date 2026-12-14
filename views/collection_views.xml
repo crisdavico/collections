@@ -5,7 +5,7 @@
         <field name="name">collection.voucher.list</field>
         <field name="model">collection.voucher</field>
         <field name="arch" type="xml">
-            <list string="Payment Vouchers">
+            <list limit="120" string="Payment Vouchers">
                 <field name="name" />
                 <field name="create_date" readonly="1" />
                 <field name="sheet_id" />
@@ -446,7 +446,7 @@
         <field name="name">collection.sheet.list</field>
         <field name="model">collection.sheet</field>
         <field name="arch" type="xml">
-            <list string="Collection Sheets">
+            <list limit="120" string="Collection Sheets">
                 <field name="name" />
                 <field name="allowed_seller_ids" column_invisible="1" />
                 <field name="seller_id" domain="[('id', 'in', allowed_seller_ids)]" />
@@ -657,7 +657,7 @@
                 name="allocation_ids"
                 readonly="state not in ('open', 'submitted', 'proposal')"
               >
-                                <list>
+                                <list limit="120">
                                     <field name="name" string="Reference" />
                                     <field
                     name="partner_id"
@@ -681,7 +681,7 @@
                 delete="false"
                 readonly="state not in ('open', 'submitted')"
               >
-                                <list create="false" delete="false">
+                                <list limit="120" create="false" delete="false">
                                     <field name="name" />
                                     <field
                     name="partner_id"
@@ -705,7 +705,12 @@
                         </page>
                         <page string="Debt">
                             <field name="debt_line_ids" create="false" delete="false">
-                                <list create="false" delete="false" editable="bottom">
+                                <list
+                  limit="120"
+                  create="false"
+                  delete="false"
+                  editable="bottom"
+                >
                                     <field
                     name="partner_id"
                     context="{'collection_partner_ref': True}"

@@ -32,7 +32,7 @@
                 readonly="1"
                 invisible="not collection_connector_id"
               >
-                                <list>
+                                <list limit="120">
                                     <field name="user_id" readonly="1" />
                                     <field
                     name="commission_percent"
@@ -72,7 +72,7 @@
               id="bank_ids_setting"
             >
                             <field name="bank_ids">
-                                <list editable="bottom">
+                                <list limit="120" editable="bottom">
                                     <field name="acc_number" />
                                     <field name="bank_id" />
                                 </list>
