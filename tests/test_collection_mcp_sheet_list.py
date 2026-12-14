@@ -4,8 +4,9 @@
 import json
 from datetime import date
 from pathlib import Path
+from unittest.mock import patch
 
-from odoo.exceptions import AccessError
+from odoo.exceptions import AccessError, UserError
 from odoo.fields import Command
 from odoo.tests import TransactionCase
 
@@ -165,6 +166,24 @@ class TestCollectionMcpSheetList(TransactionCase):
         self.assertEqual(
             rows[0]["date_from"], current.date_from and str(current.date_from)
         )
+
+    def test_a_sheet_whose_totals_fail_is_listed_without_total(self):
+        """One sheet the Planilla cannot total MUST NOT hide the others."""
+        good = self._sheet_in("submitted", 40.0)
+        bad = self._sheet_in("open", 60.0)
+        sheet_class = type(self.env["collection.sheet"])
+        original = sheet_class._collection_report_data
+
+        def _report_data(sheet):
+            if sheet.id == bad.id:
+                raise UserError(self.env._("This sheet mixes currencies."))
+            return original(sheet)
+
+        with patch.object(sheet_class, "_collection_report_data", _report_data):
+            rows = self._call()["sheets"]
+        self.assertEqual([row["id"] for row in rows], [bad.id, good.id])
+        self.assertIsNone(rows[0]["collected_total"])
+        self.assertEqual(rows[1]["collected_total"], 40.0)
 
     def test_other_sellers_and_companies_are_not_listed(self):
         """Only the seller's own sheets in the current company are listed."""

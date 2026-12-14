@@ -496,8 +496,9 @@ docker exec -i seedian-odoo-1 odoo -d devel -u collection --stop-after-init
     `env.company`, `check_access("read")`. Returns
     `{sheets:[{id,name,state,seller_id,date_from,date_to,voucher_count,collected_total}]}`,
     newest first, `cancelled` left out, `[]` when none; `collected_total` is
-    `_collection_report_data()`'s `collected_total` (the Planilla's). Writes nothing; no
-    `sudo()`.
+    `_collection_report_data()`'s `collected_total` (the Planilla's), `null` for a sheet
+    the Planilla refuses (mixed currencies) so the other rows still list. Writes
+    nothing; no `sudo()`.
   - Method-discovered `@mcp_tool` `get_collection_summary` (`category=read`,
     `registry=mcp`) in `tools/collection_sheet_summary.py`. Required integer `seller_id`
     only. Collections User caller; `_collection_mcp_seller`, `_open_sheets_for_seller`,
