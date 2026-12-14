@@ -4,7 +4,7 @@
         <field name="name">collection.allocation.debt.candidate.list</field>
         <field name="model">collection.allocation.debt.candidate</field>
         <field name="arch" type="xml">
-            <list string="Outstanding Debts" create="false">
+            <list limit="120" string="Outstanding Debts" create="false">
                 <field name="document_kind" />
                 <field name="invoice_number" />
                 <field name="external_invoice_id" optional="hide" />
@@ -45,7 +45,7 @@
             options="{'no_create': True, 'no_create_edit': True}"
             domain="[('picker_id', '=', id)]"
           >
-                        <list>
+                        <list limit="120">
                             <field name="document_kind" />
                             <field name="invoice_number" />
                             <field name="due_date" />

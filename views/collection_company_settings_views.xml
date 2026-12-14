@@ -50,7 +50,12 @@
                 invisible="not collection_connector_id"
                 readonly="1"
               >
-                                <list create="false" edit="false" delete="false">
+                                <list
+                  limit="120"
+                  create="false"
+                  edit="false"
+                  delete="false"
+                >
                                     <field name="user_id" options="{'no_open': True}" />
                                     <field
                     name="commission_percent"
@@ -67,7 +72,12 @@
                 class="btn-secondary mb-3"
               />
                             <field name="bank_ids" readonly="1">
-                                <list create="false" edit="false" delete="false">
+                                <list
+                  limit="120"
+                  create="false"
+                  edit="false"
+                  delete="false"
+                >
                                     <field name="acc_number" />
                                     <field name="bank_id" />
                                 </list>

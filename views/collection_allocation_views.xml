@@ -4,7 +4,7 @@
         <field name="name">collection.allocation.list</field>
         <field name="model">collection.allocation</field>
         <field name="arch" type="xml">
-            <list string="Collection Allocations">
+            <list limit="120" string="Collection Allocations">
                 <field name="name" />
                 <field name="partner_id" context="{'collection_partner_ref': True}" />
                 <field name="sheet_id" />
@@ -138,7 +138,7 @@
                 domain="[('partner_id', '=', partner_id), ('sheet_id', '=', sheet_id), '|', ('allocation_id', '=', False), ('allocation_id', '=', id)]"
                 readonly="sheet_state not in ('open', 'submitted')"
               >
-                                <list>
+                                <list limit="120">
                                     <field name="name" />
                                     <field
                     name="partner_id"
@@ -163,7 +163,7 @@
                 name="line_ids"
                 readonly="sheet_state in ('closed', 'cancelled')"
               >
-                                <list create="false">
+                                <list limit="120" create="false">
                                     <!-- New lines come from the connector: the client
                                          saves only the fields loaded here, and read-only
                                          ones only when force-saved. The amounts are the
@@ -208,7 +208,12 @@
                         </page>
                         <page string="Receipts">
                             <field name="receipt_ids" readonly="1">
-                                <list create="false" delete="false" edit="false">
+                                <list
+                  limit="120"
+                  create="false"
+                  delete="false"
+                  edit="false"
+                >
                                     <field name="document_kind" />
                                     <field name="state" />
                                     <field name="total_values" />

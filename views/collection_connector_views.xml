@@ -4,7 +4,7 @@
         <field name="name">collection.connector.list</field>
         <field name="model">collection.connector</field>
         <field name="arch" type="xml">
-            <list string="Connectors">
+            <list limit="120" string="Connectors">
                 <field name="name" />
                 <field name="type" />
                 <field name="company_id" optional="hide" />
@@ -42,7 +42,7 @@
                     <notebook>
                         <page string="Seller Bindings">
                             <field name="seller_binding_ids">
-                                <list>
+                                <list limit="120">
                                     <field name="external_seller_id" readonly="1" />
                                     <field name="user_id" readonly="1" />
                                     <field name="commission_percent" readonly="1" />
@@ -51,7 +51,7 @@
                         </page>
                         <page string="Customer Bindings">
                             <field name="customer_binding_ids">
-                                <list>
+                                <list limit="120">
                                     <field name="external_customer_id" />
                                     <field name="identification" />
                                     <field

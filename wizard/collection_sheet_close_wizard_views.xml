@@ -33,7 +33,7 @@
                 </group>
                 <separator string="New Deposits" />
                 <field name="deposit_line_ids">
-                    <list editable="bottom">
+                    <list limit="120" editable="bottom">
                         <field name="currency_id" column_invisible="1" />
                         <field name="amount" required="1" />
                         <field name="voucher_number" required="1" />
