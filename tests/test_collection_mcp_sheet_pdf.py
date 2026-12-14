@@ -402,6 +402,47 @@ class TestCollectionMcpSheetPdf(TransactionCase):
                 self.assertIn(NOT_FOUND_MSG, str(ctx.exception))
         self.assertEqual(self._counts(), before)
 
+    def test_sheet_argument_must_be_a_positive_integer(self):
+        """Booleans, lists and other non-integers MUST give the clean refusal."""
+        sheet = self._create_sheet()
+        for value in (True, False, [sheet.id], str(sheet.id), 1.5, 0, -1):
+            with self.subTest(sheet=value):
+                with self.assertRaises(UserError) as ctx:
+                    self._call_with_stub_render(
+                        {"seller_id": self.seller.id, "sheet": value}
+                    )
+                self.assertIn(NOT_FOUND_MSG, str(ctx.exception))
+
+    def test_sheet_argument_company_restricted_user_refused(self):
+        """A company-A caller MUST NOT print a company-B sheet by its id."""
+        company_b = self._create_company("Sheet PDF Restricted Co B")
+        seller_b = create_internal_seller(self.env, "collection_mcp_sheet_pdf_rb")
+        theirs = self._create_sheet(seller=seller_b, company=company_b)
+        mine_b = self._create_sheet(company=company_b)
+        user_a = self._create_user(
+            "collection_mcp_sheet_pdf_only_a2", "collection.group_collection_user"
+        )
+        self._restrict_user_to_company(user_a, self.env.company)
+        for seller, sheet_id in ((seller_b, theirs.id), (self.seller, mine_b.id)):
+            with self.subTest(sheet=sheet_id):
+                with self.assertRaises(UserError):
+                    self._call_with_stub_render(
+                        {"seller_id": seller.id, "sheet": sheet_id}, user=user_a
+                    )
+
+    def test_trusted_header_checked_before_sheet_lookup(self):
+        """With the trusted header on, sheet never bypasses the seller check."""
+        mine = self._create_sheet()
+        self.env["ir.config_parameter"].set_param(
+            "collection.mcp_trusted_seller_header", "X-Probe"
+        )
+        for sheet_id in (mine.id, 987654):
+            with self.subTest(sheet=sheet_id):
+                with self.assertRaises(AccessError):
+                    self._call_with_stub_render(
+                        {"seller_id": self.seller.id, "sheet": sheet_id}
+                    )
+
     # ------------------------------------------------------------------
     # Happy path
     # ------------------------------------------------------------------

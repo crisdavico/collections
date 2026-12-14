@@ -126,6 +126,8 @@ class CollectionSheetReportMcpMixin(models.AbstractModel):
         Sheet = self.env["collection.sheet"]
         company = self.env.company
         if sheet is not None:
+            if isinstance(sheet, bool) or not isinstance(sheet, int) or sheet < 1:
+                raise UserError(_("This seller has no such collection sheet."))
             chosen = Sheet.search(
                 Sheet._seller_sheets_domain(seller, company) + [("id", "=", sheet)]
             )
