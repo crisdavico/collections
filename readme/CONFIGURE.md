@@ -19,8 +19,8 @@ contacts default to the operator's company.
    and never need administrator rights.
 2. **Tools.** The agent needs only the collection tools: `get_seller_id`,
    `list_collection_customers`, `customer_debt`, `get_collection_allocation`,
-   `create_collection_allocation`, `get_collection_sheet_pdf`, `get_collection_summary`,
-   `close_collection_sheet`, `declare_collection_cash` and `create_seller_deposit`. The
+   `create_collection_allocation`, `get_collection_sheet_pdf`, `list_collection_sheets`,
+   `get_collection_summary`, `close_collection_sheet` and `create_seller_deposit`. The
    generic muk_mcp write tools (`create_records`, `update_records`, `delete_records`,
    `call_method`) accept a caller-supplied `context` and arbitrary writes on any model
    the API user can reach, which skips every check the collection tools make. At the

@@ -24,6 +24,7 @@ TOOL_NAME = "get_collection_sheet_pdf"
 REPORT_XMLID = "collection.action_report_collection_sheet"
 REPORT_NAME = "collection.report_collection_sheet"
 MULTI_OPEN_MSG = "This seller has more than one open collection sheet."
+NOT_FOUND_MSG = "This seller has no such collection sheet."
 FAKE_PDF = b"%PDF-1.7 fake planilla bytes"
 _TOP_KEYS = {"sheet", "filename", "mimetype", "content_base64"}
 _SHEET_KEYS = {
@@ -213,17 +214,20 @@ class TestCollectionMcpSheetPdf(TransactionCase):
             "get_collection_sheet_pdf must not have a DB muk_mcp.tool row",
         )
 
-    def test_input_schema_is_seller_id_only(self):
-        """Schema MUST require only integer seller_id and expose no generic keys."""
+    def test_input_schema_is_seller_id_and_optional_sheet(self):
+        """Schema MUST require only seller_id; sheet is an optional integer id."""
         by_name = {
             entry["name"]: entry for entry in self.tool_model.get_tools(registry="mcp")
         }
         schema = by_name[TOOL_NAME]["inputSchema"]
         self.assertEqual(schema["type"], "object")
         self.assertEqual(list(schema["required"]), ["seller_id"])
-        self.assertEqual(set(schema["properties"]), {"seller_id"})
+        self.assertEqual(set(schema["properties"]), {"seller_id", "sheet"})
         self.assertEqual(schema["properties"]["seller_id"]["type"], "integer")
         self.assertTrue(schema["properties"]["seller_id"]["description"])
+        self.assertEqual(schema["properties"]["sheet"]["type"], "integer")
+        self.assertEqual(schema["properties"]["sheet"]["minimum"], 1)
+        self.assertTrue(schema["properties"]["sheet"]["description"])
         for key in _FORBIDDEN_INPUT_KEYS:
             self.assertNotIn(key, schema["properties"])
 
@@ -282,27 +286,40 @@ class TestCollectionMcpSheetPdf(TransactionCase):
         self.assertEqual(calls, [])
         self.assertEqual(self._counts(), before)
 
-    def test_closed_and_cancelled_sheets_return_null(self):
-        """Non-open sheets MUST NOT be printed; the tool returns {sheet: null}."""
-        for target in ("closed", "cancelled"):
+    def test_cancelled_sheet_returns_null(self):
+        """A cancelled sheet is never printed; alone it gives {sheet: null}."""
+        sheet = self._create_sheet()
+        self._populate(sheet, partner_name="Cliente cancelled")
+        self._drive_sheet(sheet, "cancelled")
+        self.assertEqual(sheet.state, "cancelled")
+        result, calls = self._call_with_stub_render()
+        self._assert_null(result)
+        self.assertEqual(calls, [])
+
+    def test_without_open_sheet_the_latest_sheet_is_printed(self):
+        """No open sheet: the seller's latest proposal or closed sheet is printed."""
+        for target in ("proposal", "closed"):
             with self.subTest(target=target):
                 sheet = self._create_sheet()
                 self._populate(sheet, partner_name=f"Cliente {target}")
                 self._drive_sheet(sheet, target)
                 self.assertEqual(sheet.state, target)
                 result, calls = self._call_with_stub_render()
-                self._assert_null(result)
-                self.assertEqual(calls, [])
+                self.assertEqual(result["sheet"]["id"], sheet.id)
+                self.assertEqual(result["sheet"]["state"], target)
+                self.assertEqual(calls[0]["res_ids"], sheet.ids)
 
-    def test_proposal_sheet_returns_null(self):
-        """A proposal sheet is not open; the tool returns {sheet: null}."""
-        sheet = self._create_sheet()
-        self._populate(sheet, partner_name="Cliente Proposal")
-        self._drive_sheet(sheet, "proposal")
-        self.assertEqual(sheet.state, "proposal")
+    def test_latest_sheet_skips_a_newer_cancelled_one(self):
+        """A newer cancelled sheet MUST NOT hide the latest live sheet."""
+        closed = self._create_sheet()
+        self._populate(closed, partner_name="Cliente Cerrada")
+        self._drive_sheet(closed, "closed")
+        cancelled = self._create_sheet()
+        self._populate(cancelled, partner_name="Cliente Anulada")
+        self._drive_sheet(cancelled, "cancelled")
         result, calls = self._call_with_stub_render()
-        self._assert_null(result)
-        self.assertEqual(calls, [])
+        self.assertEqual(result["sheet"]["id"], closed.id)
+        self.assertEqual(calls[0]["res_ids"], closed.ids)
 
     def test_submitted_sheet_returns_base64_pdf(self):
         """A submitted sheet MUST come back as a base64 PDF when no open sheet."""
@@ -332,19 +349,102 @@ class TestCollectionMcpSheetPdf(TransactionCase):
         self.assertEqual(result["sheet"]["state"], "open")
         self.assertEqual(calls[0]["res_ids"], current.ids)
 
-    def test_more_than_one_submitted_fails_closed(self):
-        """Zero open and two submitted sheets MUST raise and MUST NOT return a PDF."""
+    def test_two_submitted_sheets_print_the_latest(self):
+        """Zero open and two submitted sheets MUST print the latest, not raise."""
         first = self._create_sheet()
         first.action_seller_close()
         second = self._create_sheet()
         second.action_seller_close()
-        with self.assertRaises(UserError) as ctx:
-            result, calls = self._call_with_stub_render()
-            self.assertEqual(calls, [])
-            self.assertNotIn(
-                "content_base64", result if isinstance(result, dict) else {}
-            )
-        self.assertIn(MULTI_OPEN_MSG, str(ctx.exception))
+        result, calls = self._call_with_stub_render()
+        self.assertEqual(result["sheet"]["id"], second.id)
+        self.assertEqual(result["sheet"]["state"], "submitted")
+        self.assertEqual(calls[0]["res_ids"], second.ids)
+
+    # ------------------------------------------------------------------
+    # Explicit sheet
+    # ------------------------------------------------------------------
+
+    def test_sheet_argument_prints_that_sheet_over_the_open_one(self):
+        """sheet=<id> MUST print that sheet of the seller, even with one open."""
+        earlier = self._create_sheet()
+        self._populate(earlier, partner_name="Cliente Anterior")
+        self._drive_sheet(earlier, "submitted")
+        current = self._create_sheet()
+        result, calls = self._call_with_stub_render(
+            {"seller_id": self.seller.id, "sheet": earlier.id}
+        )
+        self.assertEqual(set(result), _TOP_KEYS)
+        self.assertEqual(result["sheet"]["id"], earlier.id)
+        self.assertEqual(result["sheet"]["state"], "submitted")
+        self.assertEqual(calls[0]["res_ids"], earlier.ids)
+        result, calls = self._call_with_stub_render(
+            {"seller_id": self.seller.id, "sheet": current.id}
+        )
+        self.assertEqual(result["sheet"]["id"], current.id)
+
+    def test_sheet_argument_outside_the_seller_is_refused(self):
+        """Another seller's, another company's, cancelled or unknown sheet: refused."""
+        other = create_internal_seller(self.env, "collection_mcp_sheet_pdf_other")
+        ensure_enabled_seller(self.env, other)
+        theirs = self._create_sheet(seller=other)
+        company_b = self._create_company("Sheet PDF Explicit Co B")
+        other_company = self._create_sheet(company=company_b)
+        cancelled = self._create_sheet()
+        self._populate(cancelled, partner_name="Cliente Anulada")
+        self._drive_sheet(cancelled, "cancelled")
+        before = self._counts()
+        for sheet_id in (theirs.id, other_company.id, cancelled.id, 987654321):
+            with self.subTest(sheet=sheet_id):
+                with self.assertRaises(UserError) as ctx:
+                    self._call_with_stub_render(
+                        {"seller_id": self.seller.id, "sheet": sheet_id}
+                    )
+                self.assertIn(NOT_FOUND_MSG, str(ctx.exception))
+        self.assertEqual(self._counts(), before)
+
+    def test_sheet_argument_must_be_a_positive_integer(self):
+        """Booleans, lists and other non-integers MUST give the clean refusal."""
+        sheet = self._create_sheet()
+        for value in (True, False, [sheet.id], str(sheet.id), 1.5, 0, -1):
+            with self.subTest(sheet=value):
+                with self.assertRaises(UserError) as ctx:
+                    self._call_with_stub_render(
+                        {"seller_id": self.seller.id, "sheet": value}
+                    )
+                self.assertIn(NOT_FOUND_MSG, str(ctx.exception))
+
+    def test_sheet_argument_company_restricted_user_refused(self):
+        """A company-A caller MUST NOT print a company-B sheet by its id."""
+        company_b = self._create_company("Sheet PDF Restricted Co B")
+        seller_b = create_internal_seller(self.env, "collection_mcp_sheet_pdf_rb")
+        # Enabled in company A too, so the refusal comes from the sheet lookup.
+        ensure_enabled_seller(self.env, seller_b)
+        theirs = self._create_sheet(seller=seller_b, company=company_b)
+        mine_b = self._create_sheet(company=company_b)
+        user_a = self._create_user(
+            "collection_mcp_sheet_pdf_only_a2", "collection.group_collection_user"
+        )
+        self._restrict_user_to_company(user_a, self.env.company)
+        for seller, sheet_id in ((seller_b, theirs.id), (self.seller, mine_b.id)):
+            with self.subTest(sheet=sheet_id):
+                with self.assertRaises(UserError) as ctx:
+                    self._call_with_stub_render(
+                        {"seller_id": seller.id, "sheet": sheet_id}, user=user_a
+                    )
+                self.assertIn(NOT_FOUND_MSG, str(ctx.exception))
+
+    def test_trusted_header_checked_before_sheet_lookup(self):
+        """With the trusted header on, sheet never bypasses the seller check."""
+        mine = self._create_sheet()
+        self.env["ir.config_parameter"].set_param(
+            "collection.mcp_trusted_seller_header", "X-Probe"
+        )
+        for sheet_id in (mine.id, 987654):
+            with self.subTest(sheet=sheet_id):
+                with self.assertRaises(AccessError):
+                    self._call_with_stub_render(
+                        {"seller_id": self.seller.id, "sheet": sheet_id}
+                    )
 
     # ------------------------------------------------------------------
     # Happy path

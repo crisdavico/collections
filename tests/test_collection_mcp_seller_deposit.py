@@ -204,15 +204,14 @@ class TestCollectionMcpSellerDeposit(TransactionCase):
         for key in _FORBIDDEN_INPUT_KEYS:
             self.assertNotIn(key, schema["properties"])
 
-    def test_internal_seller_creates_a_deposit_on_submitted(self):
-        """Internal caller MUST persist a remittance voucher on the submitted sheet."""
+    def test_internal_seller_creates_a_deposit_on_the_open_sheet(self):
+        """Internal caller MUST persist a remittance voucher on the open sheet."""
         sheet = self._create_sheet()
-        sheet.action_seller_close()
         result = self._call()
         self.assertEqual(set(result), {"sheet", "voucher"})
         self.assertEqual(set(result["sheet"]), _SHEET_KEYS)
         self.assertEqual(result["sheet"]["id"], sheet.id)
-        self.assertEqual(result["sheet"]["state"], "submitted")
+        self.assertEqual(result["sheet"]["state"], "open")
         voucher_payload = result["voucher"]
         self.assertEqual(set(voucher_payload), _VOUCHER_KEYS)
         voucher = self.env["collection.voucher"].browse(voucher_payload["id"])
@@ -235,8 +234,7 @@ class TestCollectionMcpSellerDeposit(TransactionCase):
 
     def test_deposit_without_proof_is_refused_no_writes(self):
         """A deposit MUST carry the file of its deposit slip."""
-        sheet = self._create_sheet()
-        sheet.action_seller_close()
+        self._create_sheet()
         before = self.env["collection.voucher"].search_count([])
         args = self._args()
         args.pop("attachment", None)
@@ -247,8 +245,7 @@ class TestCollectionMcpSellerDeposit(TransactionCase):
 
     def test_optional_proof_becomes_designated_proof_awaiting_review(self):
         """Optional nested attachment MUST become reviewable designated proof."""
-        sheet = self._create_sheet()
-        sheet.action_seller_close()
+        self._create_sheet()
         result = self._call(self._args(attachment=self._proof()))
         voucher = self.env["collection.voucher"].browse(result["voucher"]["id"])
         self.assertEqual(voucher.state, "validated_seller")
@@ -259,8 +256,8 @@ class TestCollectionMcpSellerDeposit(TransactionCase):
         """The deposit slip MUST be listed by get_review_queue for its sheet."""
         self._enable_document_review()
         sheet = self._create_sheet()
-        sheet.action_seller_close()
         result = self._call(self._args(attachment=self._proof()))
+        sheet.action_seller_close()
         voucher = self.env["collection.voucher"].browse(result["voucher"]["id"])
         queue = self.env["collection.voucher"].get_review_queue(sheet_id=sheet.id)
         self.assertEqual([row["voucher_id"] for row in queue], [voucher.id])
@@ -270,8 +267,8 @@ class TestCollectionMcpSellerDeposit(TransactionCase):
         """Document Review Approve MUST be the promote path and MUST replace cash."""
         self._enable_document_review()
         sheet, cash, cash_value = self._sheet_with_replaceable_cash()
-        sheet.action_seller_close(commission_withheld=0.0)
         result = self._call(self._args(amount=40.0, attachment=self._proof()))
+        sheet.action_seller_close(commission_withheld=0.0)
         deposit = self.env["collection.voucher"].browse(result["voucher"]["id"])
         deposit.action_review_approve(sheet_id=sheet.id)
         self.assertEqual(deposit.state, "validated_collections")
@@ -288,8 +285,8 @@ class TestCollectionMcpSellerDeposit(TransactionCase):
     def test_unreviewed_deposit_still_blocks_confirm(self):
         """A validated_seller deposit MUST keep Confirm blocked."""
         sheet = self._create_sheet()
-        sheet.action_seller_close()
         self._call()
+        sheet.action_seller_close()
         with self.assertRaises(UserError):
             sheet.action_confirm()
         self.assertEqual(sheet.state, "submitted")
@@ -316,6 +313,44 @@ class TestCollectionMcpSellerDeposit(TransactionCase):
         result = self._call()
         self.assertEqual(result["sheet"]["id"], current.id)
         self.assertAlmostEqual(current.cash_banked, 80.5, places=2)
+        self.assertFalse(submitted.cash_banked)
+
+    def test_submitted_sheets_never_receive_a_deposit(self):
+        """With only submitted sheets, the deposit opens a new sheet for itself."""
+        first = self._create_sheet()
+        first.action_seller_close()
+        second = self._create_sheet()
+        second.action_seller_close()
+        result = self._call()
+        sheet = self.env["collection.sheet"].browse(result["sheet"]["id"])
+        self.assertNotIn(sheet, first | second)
+        self.assertEqual(sheet.state, "open")
+        self.assertEqual(result["sheet"]["state"], "open")
+        self.assertEqual(sheet.seller_id, self.seller)
+        self.assertAlmostEqual(sheet.cash_banked, 80.5, places=2)
+        self.assertFalse(first.cash_banked)
+        self.assertFalse(second.cash_banked)
+        self.assertEqual((first | second).mapped("state"), ["submitted", "submitted"])
+
+    def test_without_any_sheet_the_deposit_opens_one(self):
+        """The seller's first write MAY be a deposit: it opens the sheet."""
+        before = self.env["collection.sheet"].search_count([])
+        result = self._call()
+        self.assertEqual(self.env["collection.sheet"].search_count([]), before + 1)
+        self.assertEqual(result["sheet"]["state"], "open")
+
+    def test_without_open_sheet_and_auto_create_off_is_refused(self):
+        """auto_create_sheet off and no open sheet: refused, nothing written."""
+        submitted = self._create_sheet()
+        submitted.action_seller_close()
+        self.env.company.auto_create_sheet = False
+        sheets = self.env["collection.sheet"].search_count([])
+        vouchers = self.env["collection.voucher"].search_count([])
+        with self.assertRaises(UserError) as ctx:
+            self._call()
+        self.assertIn("no open collection sheet", str(ctx.exception))
+        self.assertEqual(self.env["collection.sheet"].search_count([]), sheets)
+        self.assertEqual(self.env["collection.voucher"].search_count([]), vouchers)
         self.assertFalse(submitted.cash_banked)
 
     def test_disabled_type_refused(self):
@@ -412,6 +447,6 @@ class TestCollectionMcpSellerDeposit(TransactionCase):
         method_code = inspect.getsource(method)
         self.assertNotIn(".sudo(", method_code)
         self.assertIn("_open_sheets_for_seller", method_code)
-        self.assertIn("_submitted_sheets_for_seller", method_code)
+        self.assertNotIn("_submitted_sheets_for_seller", method_code)
         self.assertNotIn("validated_collections", method_code)
         self.assertIn("sd-", method_code)

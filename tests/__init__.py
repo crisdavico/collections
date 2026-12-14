@@ -37,6 +37,7 @@ from . import test_collection_mcp_seller_lookup
 from . import test_collection_mcp_sheet_summary
 from . import test_collection_mcp_sheet_close
 from . import test_collection_mcp_sheet_pdf
+from . import test_collection_mcp_sheet_list
 from . import test_collection_mcp_tool
 from . import test_collection_payment
 from . import test_collection_privileged_scope

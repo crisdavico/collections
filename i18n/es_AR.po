@@ -114,6 +114,16 @@ msgid "A seller is required."
 msgstr "Se requiere un vendedor."
 
 #. module: collection
+#. odoo-python
+#: code:addons/collection/tools/collection_cash_declare.py:0
+msgid ""
+"A submitted collection sheet is frozen for the seller: the cash is declared "
+"when the seller closes the sheet."
+msgstr ""
+"Una planilla de cobranza rendida no se puede modificar desde el vendedor: el"
+" efectivo se declara al cerrar la planilla."
+
+#. module: collection
 #. odoo-javascript
 #. odoo-python
 #: code:addons/collection/models/collection_voucher.py:0
@@ -4113,22 +4123,16 @@ msgstr "Este vendedor tiene más de una planilla de cobranza abierta."
 
 #. module: collection
 #. odoo-python
+#: code:addons/collection/tools/collection_seller_deposit.py:0
 #: code:addons/collection/tools/collection_sheet_close.py:0
 msgid "This seller has no open collection sheet."
 msgstr "Este vendedor no tiene ninguna planilla de cobranza abierta."
 
 #. module: collection
 #. odoo-python
-#: code:addons/collection/tools/collection_seller_deposit.py:0
-msgid "This seller has no open or submitted collection sheet."
-msgstr ""
-"Este vendedor no tiene ninguna planilla de cobranza abierta ni rendida."
-
-#. module: collection
-#. odoo-python
-#: code:addons/collection/tools/collection_cash_declare.py:0
-msgid "This seller has no submitted collection sheet."
-msgstr "Este vendedor no tiene ninguna planilla de cobranza rendida."
+#: code:addons/collection/tools/sheet_report.py:0
+msgid "This seller has no such collection sheet."
+msgstr "Este vendedor no tiene esa planilla de cobranza."
 
 #. module: collection
 #. odoo-python
@@ -4703,7 +4707,6 @@ msgstr ""
 
 #. module: collection
 #. odoo-python
-#: code:addons/collection/tools/collection_cash_declare.py:0
 #: code:addons/collection/tools/collection_sheet_close.py:0
 msgid "commission_withheld must be an amount."
 msgstr "commission_withheld debe ser un importe."
@@ -4711,7 +4714,6 @@ msgstr "commission_withheld debe ser un importe."
 #. module: collection
 #. odoo-python
 #: code:addons/collection/models/collection_sheet.py:0
-#: code:addons/collection/tools/collection_cash_declare.py:0
 msgid "commission_withheld must be zero or more."
 msgstr "commission_withheld debe ser cero o mayor."
 

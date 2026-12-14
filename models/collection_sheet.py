@@ -159,13 +159,19 @@ class CollectionSheet(models.Model):
         )
 
     @api.private
-    def _submitted_sheets_for_seller(self, seller, company):
+    def _seller_sheets_domain(self, seller, company):
+        """Domain of the seller's sheets a seller may see: all but cancelled."""
+        return [
+            ("seller_id", "=", record_id(seller)),
+            ("company_id", "=", record_id(company)),
+            ("state", "!=", "cancelled"),
+        ]
+
+    @api.private
+    def _recent_sheets_for_seller(self, seller, company, limit=None):
+        """Return the seller's non-cancelled sheets, newest first."""
         return self.search(
-            [
-                ("seller_id", "=", record_id(seller)),
-                ("company_id", "=", record_id(company)),
-                ("state", "in", list(SELLER_DECLARATION_STATES)),
-            ]
+            self._seller_sheets_domain(seller, company), order="id desc", limit=limit
         )
 
     @api.private

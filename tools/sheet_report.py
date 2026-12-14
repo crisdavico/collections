@@ -22,6 +22,14 @@ _GET_COLLECTION_SHEET_PDF_SCHEMA = {
             "minimum": 1,
             "description": "Internal seller user id (Enabled Seller).",
         },
+        "sheet": {
+            "type": "integer",
+            "minimum": 1,
+            "description": (
+                "Id of one of the seller's sheets, as list_collection_sheets "
+                "returns it. Omit it for the current sheet."
+            ),
+        },
     },
     "required": ["seller_id"],
 }
@@ -30,7 +38,7 @@ _NULL_SHEET = {"sheet": None}
 
 
 class CollectionSheetReportMcpMixin(models.AbstractModel):
-    """MuK MCP read tool for the open-sheet Planilla de Cobranza PDF."""
+    """MuK MCP read tool for the seller's Planilla de Cobranza PDF."""
 
     _inherit = "muk_mcp.mixin"
 
@@ -90,38 +98,51 @@ class CollectionSheetReportMcpMixin(models.AbstractModel):
     @mcp_tool(
         name="get_collection_sheet_pdf",
         description=(
-            "Render the Planilla de Cobranza of a seller's open collection sheet "
-            "(or the submitted sheet when none is open) and return it as base64 "
-            "({sheet, filename, mimetype, content_base64}), or {sheet: null} "
-            "when the seller has neither. Collections Users only."
+            "Render the Planilla de Cobranza of one of the seller's collection "
+            "sheets and return it as base64 ({sheet, filename, mimetype, "
+            "content_base64}). With sheet (an id from list_collection_sheets) "
+            "that sheet; without it the open sheet, else the latest sheet, or "
+            "{sheet: null} when the seller has none. Collections Users only."
         ),
         input_schema=_GET_COLLECTION_SHEET_PDF_SCHEMA,
         category="read",
         registry="mcp",
     )
-    def get_collection_sheet_pdf(self, seller_id: int | None = None) -> dict:
-        """Return the open-sheet Planilla PDF payload or sheet null.
+    def get_collection_sheet_pdf(
+        self, seller_id: int | None = None, sheet: int | None = None
+    ) -> dict:
+        """Return one of the seller's Planilla PDF payloads, or sheet null.
+
+        ``sheet`` names one of the seller's own non-cancelled sheets in the
+        current company. Without it: the open sheet, else the latest sheet.
 
         :raise AccessError: when the caller is not a Collections User, or the
             trusted seller header does not verify the seller.
-        :raise UserError: when the seller is invalid or the open-sheet set is.
+        :raise UserError: when the seller is invalid, the open-sheet set is, or
+            ``sheet`` is not one of the seller's sheets.
         """
         self._collection_require_collection_user()
         seller = self._collection_mcp_seller(seller_id)
-        opens = self.env["collection.sheet"]._open_sheets_for_seller(
-            seller, self.env.company
-        )
+        Sheet = self.env["collection.sheet"]
+        company = self.env.company
+        if sheet is not None:
+            if isinstance(sheet, bool) or not isinstance(sheet, int) or sheet < 1:
+                raise UserError(_("This seller has no such collection sheet."))
+            chosen = Sheet.search(
+                Sheet._seller_sheets_domain(seller, company) + [("id", "=", sheet)]
+            )
+            if not chosen:
+                raise UserError(_("This seller has no such collection sheet."))
+            chosen.check_access("read")
+            return self._collection_sheet_pdf_payload(chosen)
+        opens = Sheet._open_sheets_for_seller(seller, company)
         if len(opens) > 1:
             raise UserError(_("This seller has more than one open collection sheet."))
         if opens:
             opens.check_access("read")
             return self._collection_sheet_pdf_payload(opens)
-        submitted = self.env["collection.sheet"]._submitted_sheets_for_seller(
-            seller, self.env.company
-        )
-        if len(submitted) > 1:
-            raise UserError(_("This seller has more than one open collection sheet."))
-        if not submitted:
+        latest = Sheet._recent_sheets_for_seller(seller, company, limit=1)
+        if not latest:
             return dict(_NULL_SHEET)
-        submitted.check_access("read")
-        return self._collection_sheet_pdf_payload(submitted)
+        latest.check_access("read")
+        return self._collection_sheet_pdf_payload(latest)
