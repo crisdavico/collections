@@ -240,7 +240,8 @@ export class DocumentReviewAction extends Component {
   }
 
   onViewerWheel(ev) {
-    if (!this.viewerIsReady) {
+    // PDFs scroll and zoom in the browser's own viewer.
+    if (!this.viewerIsReady || this.viewerIsPdf) {
       return;
     }
     const rect = ev.currentTarget.getBoundingClientRect();

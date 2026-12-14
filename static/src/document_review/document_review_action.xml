@@ -82,7 +82,7 @@
                             </button>
                         </div>
                         <div
-              t-attf-class="press tray {{ viewerCanPan ? 'is-zoom-pannable' : '' }} {{ state.viewerPanning ? 'is-panning' : '' }}"
+              t-attf-class="press tray {{ viewerIsPdf ? 'is-pdf' : '' }} {{ viewerCanPan ? 'is-zoom-pannable' : '' }} {{ state.viewerPanning ? 'is-panning' : '' }}"
               t-on-wheel.prevent="onViewerWheel"
               t-on-pointerdown="onViewerPointerDown"
               t-on-pointermove="onViewerPointerMove"
@@ -130,7 +130,6 @@
                     />
                                     </div>
                                 </div>
-                                <div t-if="viewerIsPdf" class="viewer-pdf-hitbox" />
                             </t>
                         </div>
                     </section>

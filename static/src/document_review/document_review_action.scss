@@ -244,6 +244,10 @@
     user-select: none;
     touch-action: none;
 
+    &.is-pdf {
+      cursor: default;
+    }
+
     &.is-zoom-pannable {
       cursor: grab;
     }
@@ -276,14 +280,6 @@
     min-height: 0;
     transform-origin: center center;
     transition: transform 0.18s;
-  }
-
-  .viewer-pdf-hitbox {
-    grid-area: 1 / 1;
-    z-index: 1;
-    width: 100%;
-    height: 100%;
-    cursor: inherit;
   }
 
   .viewer-empty,

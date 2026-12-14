@@ -916,7 +916,6 @@ class TestCollectionDocumentReview(TransactionCase):
         self.assertIn("Ajustar al visor", xml)
         self.assertIn("fitViewer", xml)
         self.assertIn("onViewerWheel", xml)
-        self.assertIn("viewer-pdf-hitbox", xml)
         self.assertNotIn("datas", xml)
         self.assertNotIn("base64", xml.lower())
         self.assertNotIn("data:image", xml)
@@ -951,14 +950,6 @@ class TestCollectionDocumentReview(TransactionCase):
             "hovering the document viewer must show a zoom cursor",
         )
 
-        hitboxes = [
-            node
-            for node in root.xpath(".//*")
-            if "viewer-pdf-hitbox" in (node.get("class") or "")
-            or "viewer-pdf-hitbox" in (node.get("t-attf-class") or "")
-            or "viewer-pdf-hitbox" in (node.get("t-att-class") or "")
-        ]
-        self.assertTrue(hitboxes, "PDF viewer must include a wheel hitbox")
         images = root.xpath(".//img")
         self.assertTrue(
             any(node.get("t-att-src") == "current.attachment_url" for node in images),
@@ -975,7 +966,7 @@ class TestCollectionDocumentReview(TransactionCase):
         )
 
     def test_document_review_viewer_pointer_pan_while_zoomed(self):
-        """Zoomed proofs must pan on left-button drag; PDF hitbox must keep the drag."""
+        """Zoomed image proofs must pan on left-button drag."""
         xml = self._viewer_template_xml()
         root = self._viewer_template_root()
         self.assertIn("onViewerPointerDown", xml)
@@ -983,7 +974,6 @@ class TestCollectionDocumentReview(TransactionCase):
         self.assertIn("onViewerPointerUp", xml)
         self.assertIn("is-panning", xml)
         self.assertIn("is-zoom-pannable", xml)
-        self.assertIn("viewer-pdf-hitbox", xml)
         self.assertNotIn("datas", xml)
         self.assertNotIn("base64", xml.lower())
         self.assertNotIn("data:image", xml)
@@ -1038,12 +1028,6 @@ class TestCollectionDocumentReview(TransactionCase):
         self.assertIn("onViewerPointerUp", action_js)
         self.assertIn("setPointerCapture", action_js)
 
-        hitboxes = [
-            node
-            for node in root.xpath(".//*")
-            if "viewer-pdf-hitbox" in self._viewer_class_tokens(node)
-        ]
-        self.assertTrue(hitboxes, "PDF viewer must keep a pointer hitbox for pan")
         images = root.xpath(".//img")
         self.assertTrue(
             any(node.get("t-att-src") == "current.attachment_url" for node in images),
@@ -1065,6 +1049,34 @@ class TestCollectionDocumentReview(TransactionCase):
                 for node in pdf_nodes
             ),
             "PDF viewer must still bind current.attachment_url",
+        )
+
+    def test_document_review_pdf_scrolls_in_native_viewer(self):
+        """PDF proofs must scroll in the browser PDF viewer, not wheel-zoom."""
+        xml = self._viewer_template_xml()
+        root = self._viewer_template_root()
+        self.assertNotIn(
+            "viewer-pdf-hitbox",
+            xml,
+            "no overlay may cover the PDF iframe and swallow its scroll",
+        )
+        trays = self._viewer_tray_nodes(root)
+        self.assertTrue(
+            any("is-pdf" in (node.get("t-attf-class") or "") for node in trays),
+            "tray must flag PDF proofs so they drop the zoom cursor",
+        )
+        scss = (_DOCUMENT_REVIEW_DIR / "document_review_action.scss").read_text(
+            encoding="utf-8"
+        )
+        self.assertNotIn("viewer-pdf-hitbox", scss)
+        self.assertRegex(scss, r"&\.is-pdf\s*\{\s*cursor: default;")
+
+        action_js = self._action_js()
+        wheel = action_js.split("onViewerWheel(ev) {", 1)[1].split("\n  }\n", 1)[0]
+        self.assertIn(
+            "this.viewerIsPdf",
+            wheel,
+            "wheel over a PDF proof must not zoom it",
         )
 
     def test_document_review_viewer_rotate_buttons(self):
