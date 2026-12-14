@@ -58,7 +58,8 @@ class CollectionSellerDepositMcpMixin(models.AbstractModel):
         name="create_seller_deposit",
         description=(
             "Create a seller_deposit on the seller's open sheet (load it "
-            "before closing), or on the submitted sheet when none is open. Mints "
+            "before closing); with no open sheet it opens a new one, never a "
+            "submitted sheet. Mints "
             "sd-<uuid4 hex>, stamps the seller's partner, leaves the voucher in "
             "validated_seller for Document Review. Returns {sheet, voucher}. "
             "Collections Users only."
@@ -76,7 +77,10 @@ class CollectionSellerDepositMcpMixin(models.AbstractModel):
         attachment: Any = None,
         **kwargs: Any,
     ) -> dict:
-        """Create a remittance voucher on the seller's open or submitted sheet.
+        """Create a remittance voucher on the seller's open sheet.
+
+        A submitted sheet is frozen for the seller: with no open sheet the
+        deposit opens one, as the seller's first payment would.
 
         The deposit slip is a reviewable designated proof, so the voucher stays
         ``validated_seller``: only Document Review Approve promotes it.
@@ -84,7 +88,7 @@ class CollectionSellerDepositMcpMixin(models.AbstractModel):
         :raise AccessError: when the caller is not a Collections User, or the
             trusted seller header does not verify the seller.
         :raise UserError: when the seller, type, extra keys, amounts, dates,
-            or open/submitted sheet set are invalid.
+            or open sheet set are invalid, or no sheet may be opened.
         """
         if kwargs:
             _collection_reject_unknown_keys(
@@ -110,14 +114,17 @@ class CollectionSellerDepositMcpMixin(models.AbstractModel):
         seller = self._collection_mcp_seller(seller_id)
         self.env.company._assert_new_work(seller, "seller_deposit")
         Sheet = self.env["collection.sheet"]
-        Sheet._lock_open_sheet_for_seller(seller, self.env.company)
-        sheet = Sheet._open_sheets_for_seller(seller, self.env.company)
-        if not sheet:
-            sheet = Sheet._submitted_sheets_for_seller(seller, self.env.company)
+        company = self.env.company
+        Sheet._lock_open_sheet_for_seller(seller, company)
+        sheet = Sheet._open_sheets_for_seller(seller, company)
         if len(sheet) > 1:
             raise UserError(_("This seller has more than one open collection sheet."))
         if not sheet:
-            raise UserError(_("This seller has no open or submitted collection sheet."))
+            if not company.auto_create_sheet:
+                raise UserError(_("This seller has no open collection sheet."))
+            sheet = Sheet.browse(
+                Sheet._resolve_open_sheet_id_for_create(seller.id, company.id)
+            )
         sheet.check_access("write")
         voucher = self.env["collection.voucher"].create(
             {

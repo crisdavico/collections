@@ -20,6 +20,7 @@ from odoo.addons.muk_mcp.core.tool import get_tool_index
 from .common_connector import (
     TEST_CUSTOMERS,
     TEST_INVOICES,
+    advance_sheet_to,
     confirm_sheet,
     install_bound_test_connector,
     install_test_connector_type,
@@ -1918,6 +1919,37 @@ class TestCollectionMcpAllocation(TransactionCase):
         self.assertEqual(allocation.state, "confirmed")
         self.assertEqual(allocation.revision, 1)
         self.assertEqual(allocation.voucher_ids, first_voucher)
+
+    def test_submitted_sheet_refuses_amend(self):
+        """A submitted sheet is frozen for the seller: amend MUST be refused."""
+        payment = self._payment(100.0)
+        first = self._call(
+            self._payload([payment], [self._applied(INVOICE_OVERDUE, 100.0)])
+        )
+        allocation = self.env["collection.allocation"].browse(first["allocation"]["id"])
+        first_voucher = self.env["collection.voucher"].search(
+            [("document_id", "=", payment["document_id"])]
+        )
+        advance_sheet_to(self.sheet, "submitted")
+        self.assertEqual(self.sheet.state, "submitted")
+        before = self._counts()
+        err = self._assert_user_error_no_writes(
+            lambda: self._call(
+                self._payload(
+                    self._payments_from_vouchers(first_voucher),
+                    [
+                        self._applied(INVOICE_OVERDUE, 60.0),
+                        self._applied(INVOICE_OPEN, 40.0),
+                    ],
+                    request_id="req-submitted-amend",
+                )
+            ),
+            before,
+        )
+        self.assertIn("no longer open", str(err))
+        allocation.invalidate_recordset()
+        self.assertEqual(allocation.sheet_id, self.sheet)
+        self.assertEqual(len(allocation.line_ids.filtered("amount_applied")), 1)
 
     def test_closed_sheet_refuses_amend(self):
         """Closed-sheet destination MUST refuse amend with no writes."""
