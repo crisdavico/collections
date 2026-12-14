@@ -193,3 +193,68 @@ class TestCollectionAppliedCaps(TransactionCase):
         allocation = self._allocation(self.sheet, [self._line(80.0)], vouchers=voucher)
         self.assertFalse(allocation.receipt_ids)
         self.assertEqual(allocation.total_applied, 80.0)
+
+    # (d) a form save keeps the lines and moves the receipt money to fit them
+
+    def _two_circuits(self, invoice_applied, invoice_values, quotation_applied):
+        """One 100.0 voucher split between an invoice and a quotation receipt."""
+        voucher = self._voucher(self.sheet, 100.0)
+        allocation = self._allocation(
+            self.sheet,
+            [
+                self._line(invoice_applied, invoice="INV-FORM"),
+                self._line(
+                    quotation_applied, invoice="PRE-FORM", document_kind="quotation"
+                ),
+            ],
+            vouchers=voucher,
+        )
+        receipts = {}
+        for kind, amount in (
+            ("invoice", invoice_values),
+            ("quotation", 100.0 - invoice_values),
+        ):
+            receipts[kind] = self.env["collection.receipt"].create(
+                {"allocation_id": allocation.id, "document_kind": kind}
+            )
+            self.env["collection.receipt.value"].create(
+                {
+                    "receipt_id": receipts[kind].id,
+                    "voucher_id": voucher.id,
+                    "amount": amount,
+                }
+            )
+        return allocation, receipts["invoice"], receipts["quotation"]
+
+    def _save_line(self, allocation, kind, applied):
+        line = allocation.line_ids.filtered(lambda row: row.document_kind == kind)
+        allocation.write(
+            {"line_ids": [Command.update(line.id, {"amount_applied": applied})]}
+        )
+        return line
+
+    def test_form_save_moves_spare_money_onto_the_raised_receipt(self):
+        """The line keeps what the user typed; the receipts follow it."""
+        allocation, invoice, quotation = self._two_circuits(30.0, 30.0, 20.0)
+        line = self._save_line(allocation, "invoice", 60.0)
+        self.assertEqual(line.amount_applied, 60.0)
+        self.assertEqual(invoice.total_values, 60.0)
+        self.assertEqual(quotation.total_values, 40.0)
+        self.assertEqual(sum(allocation.receipt_ids.mapped("total_values")), 100.0)
+
+    def test_form_save_above_the_money_collected_is_refused(self):
+        """Only 80.0 of the 100.0 voucher is spare for invoices: 90.0 is refused."""
+        allocation, invoice, quotation = self._two_circuits(30.0, 30.0, 20.0)
+        with self.assertRaises(ValidationError) as error:
+            self._save_line(allocation, "invoice", 90.0)
+        self.assertIn("funded values", str(error.exception))
+        line = allocation.line_ids.filtered(lambda row: row.document_kind == "invoice")
+        self.assertEqual(line.amount_applied, 30.0)
+        self.assertEqual(invoice.total_values, 30.0)
+        self.assertEqual(quotation.total_values, 70.0)
+
+    def test_form_save_within_its_receipt_moves_no_money(self):
+        allocation, invoice, quotation = self._two_circuits(30.0, 50.0, 20.0)
+        self._save_line(allocation, "invoice", 45.0)
+        self.assertEqual(invoice.total_values, 50.0)
+        self.assertEqual(quotation.total_values, 50.0)

@@ -284,12 +284,94 @@ class CollectionAllocationLine(models.Model):
 
         A form save sends one command per edited line, so moving an amount
         between two documents would otherwise be judged halfway through.
+        The lines keep what the user typed: receipts they raise past their
+        values are funded from the allocation's other receipts first.
         """
         before = self._receipt_applied_totals(allocations)
         with privileged(LINE_BATCH_SCOPE):
             result = write()
+        self._fund_raised_receipts(allocations, before)
         self._check_receipts_within_values(allocations, before)
         return result
+
+    @api.model
+    @api.private
+    def _fund_raised_receipts(self, allocations, before):
+        """Move spare receipt money onto the receipts a save raised past their values.
+
+        A receipt whose applications rose above its values takes the missing
+        money from the money on account of the allocation's other receipts,
+        as slices of the same vouchers (invoice before quotation). Only draft
+        receipts give or take money, and a voucher in a cash swap never
+        moves. Money is never taken from another allocation: what the
+        allocation cannot cover is left to ``_check_receipts_within_values``,
+        which refuses the save. A circuit without a receipt yet is left to the
+        Confirm and Close gate, as before.
+        """
+        allocations = allocations.exists()
+        if not allocations:
+            return
+        after = self._receipt_applied_totals(allocations)
+        for allocation in allocations:
+            currency = allocation.currency_id
+            drafts = allocation.receipt_ids.filtered(
+                lambda receipt: receipt.state == "draft"
+            )
+            for kind, _label in DOCUMENT_KIND_SELECTION:
+                key = (allocation.id, kind)
+                applied = after.get(key, 0.0)
+                target = drafts.filtered(
+                    lambda receipt, current=kind: receipt.document_kind == current
+                )[:1]
+                if (
+                    not target
+                    or currency.compare_amounts(applied, before.get(key, 0.0)) <= 0
+                ):
+                    continue
+                shortfall = currency.round(applied - target.total_values)
+                for source in drafts - target:
+                    spare = currency.round(
+                        source.total_values
+                        - after.get((allocation.id, source.document_kind), 0.0)
+                    )
+                    shortfall = self._move_receipt_money(
+                        source, target, min(shortfall, spare), shortfall
+                    )
+                    if currency.compare_amounts(shortfall, 0.0) <= 0:
+                        break
+
+    @api.model
+    @api.private
+    def _move_receipt_money(self, source, target, amount, shortfall):
+        """Move up to ``amount`` from ``source`` onto ``target``; return what's missing.
+
+        Vouchers already on ``target`` give first, so their money merges into
+        an existing value; then the largest values. The source shrinks before
+        the target grows, so no voucher is ever split above its amount.
+        """
+        currency = target.currency_id
+        target_vouchers = target.value_ids.voucher_id
+        values = source.value_ids.filtered(
+            lambda value: not any(
+                currency.compare_amounts(swapped or 0.0, 0.0) > 0
+                for swapped in (
+                    value.voucher_id.replaced_amount,
+                    value.voucher_id.replacing_amount,
+                )
+            )
+        ).sorted(lambda value: (value.voucher_id not in target_vouchers, -value.amount))
+        Value = self.env["collection.receipt.value"]
+        for value in values:
+            if currency.compare_amounts(amount, 0.0) <= 0:
+                break
+            voucher = value.voucher_id
+            moved = value._shrink_or_unlink(min(amount, value.amount))
+            if currency.compare_amounts(moved, 0.0) <= 0:
+                continue
+            Value._grow_voucher_amount(target, voucher, moved)
+            amount = currency.round(amount - moved)
+            shortfall = currency.round(shortfall - moved)
+        return shortfall
 
     @api.model
     @api.private
