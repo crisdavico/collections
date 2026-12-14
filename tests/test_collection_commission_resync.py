@@ -235,28 +235,16 @@ class TestCollectionCommissionDeclareTool(TransactionCase):
         )
         return json.loads(text)
 
-    def test_numeric_zero_commission_is_declared(self):
-        for withheld in (0, 0.0, "0"):
-            with self.subTest(withheld=withheld):
-                self._call(withheld)
-                self.assertEqual(self.sheet.commission_withheld, 0.0)
-                self.assertTrue(self.sheet.cash_declared_at)
-
-    def test_negative_commission_is_refused_with_a_generic_message(self):
-        for withheld in (-1, -0.01, "-3"):
+    def test_mcp_declaration_is_refused_whatever_the_amount(self):
+        """A submitted sheet is frozen for the seller: no amount is declared."""
+        for withheld in (0, 0.0, "0", 1.0, -1, None, "abc"):
             with self.subTest(withheld=withheld):
                 with self.assertRaises(UserError) as ctx:
                     self._call(withheld)
                 self.assertNotIsInstance(ctx.exception, ValidationError)
-                self.assertIn("commission_withheld", str(ctx.exception))
+                self.assertIn("frozen", str(ctx.exception))
                 self.assertFalse(self.sheet.cash_declared_at)
-
-    def test_missing_commission_is_still_refused(self):
-        for withheld in (None, "", False, "abc"):
-            with self.subTest(withheld=withheld):
-                with self.assertRaises(UserError):
-                    self._call(withheld)
-                self.assertFalse(self.sheet.cash_declared_at)
+                self.assertFalse(self.sheet.commission_withheld)
 
     def test_amount_parser_accepts_zero_and_refuses_blanks(self):
         self.assertEqual(_collection_normalize_amount(0), 0.0)

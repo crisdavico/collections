@@ -111,7 +111,7 @@ docker exec -i seedian-odoo-1 odoo -d devel -u collection --stop-after-init
 | `tools/collection_sheet_list.py`                  | `@mcp_tool` `list_collection_sheets` (read) on `muk_mcp.mixin`; the seller's 4 most recent non-cancelled sheets with collected total                                                                |
 | `tools/collection_sheet_summary.py`               | `@mcp_tool` `get_collection_summary` (read) on `muk_mcp.mixin`; open sheet's Planilla totals (by voucher type, cash, commission) before close                                                       |
 | `tools/collection_sheet_close.py`                 | `@mcp_tool` `close_collection_sheet` (write) on `muk_mcp.mixin`; Seller Close by `seller_id`, declaring `commission_withheld`                                                                       |
-| `tools/collection_cash_declare.py`                | `@mcp_tool` `declare_collection_cash` (write) on `muk_mcp.mixin`; corrects Declare Cash on submitted                                                                                                |
+| `tools/collection_cash_declare.py`                | `@mcp_tool` `declare_collection_cash` (write) on `muk_mcp.mixin`; always refuses (submitted sheet frozen)                                                                                           |
 | `tools/collection_seller_deposit.py`              | `@mcp_tool` `create_seller_deposit` (write) on `muk_mcp.mixin`; remittance on the open sheet, else a new open sheet                                                                                 |
 | `views/collection_views.xml`                      | List/search/form + menus/actions; no stages kanban; three-page notebook; `<delete>` reassign kanban; XLSX last before `state`                                                                       |
 | `views/collection_allocation_views.xml`           | Allocation list/form/search; Customer Debt Add Debt + `create="false"`; Receipts page; parent-arch `document_kind`; menu sequence 30                                                                |
@@ -251,32 +251,32 @@ docker exec -i seedian-odoo-1 odoo -d devel -u collection --stop-after-init
   refusal names the cash and the commission), then writes `submitted` and declares it in
   the same transaction; a sheet without cash closes with no amount. The form button
   (`action_open_seller_close`) opens `collection.sheet.close.wizard` when there is cash.
-  Declare Cash (`action_declare_cash(commission_withheld)` / MCP
-  `declare_collection_cash`) runs only from `submitted` and corrects the commission kept
-  from cash (negative refused; zero accepted). The sheet computes `commission_amount` (Σ
+  Declare Cash (`action_declare_cash(commission_withheld)`, the form button) runs only
+  from `submitted` and corrects the commission kept from cash (negative refused; zero
+  accepted). A submitted sheet is frozen for the seller, so MCP
+  `declare_collection_cash` always refuses. The sheet computes `commission_amount` (Σ
   Planilla row commissions) and `commission_owed`
-  (`commission_amount − commission_withheld`); Seller Close and the MCP declare tool
-  refuse more than `commission_amount` or than cash collected minus seller deposits
+  (`commission_amount − commission_withheld`); Seller Close refuses more than
+  `commission_amount` or than cash collected minus seller deposits
   (`_check_commission_withheld`), while the Declare Cash form button stays uncapped.
-  `close_collection_sheet` and `declare_collection_cash` return `commission`;
-  `close_collection_sheet` also returns `cash.collected`, `cash.banked` and
-  `cash.to_administration` (Cash to Administration, what the seller hands in).
-  `get_collection_summary` returns the open sheet's Planilla totals, including
-  `cash.collected`, `cash.banked` and `commission`, before the close, so the agent knows
-  whether to ask. Whether the rest is deposited or handed in is not stored. Confirm runs
-  only from `submitted` and needs a Collections User; Close/Cancel/Reinstate need a
-  Collections Manager (`AccessError`). Existing `open`/`closed` rows stay on upgrade (no
-  remap). A raw `state` write is dispatched to the matching action (same role checks) or
-  refused, so it is never a shortcut. Sheets inherit `mail.thread` +
-  `mail.activity.mixin`; Seller Close, Declare Cash, Confirm, Close/Cancel/Reinstate
-  SHOULD be tracked in chatter. Confirm runs only from `submitted` (every member
-  `validated_collections`, except `CONFIRM_REVIEW_EXEMPT_TYPES` — `cash` and
-  `seller_commission`, neither of which carries a designated proof, so
-  `validated_seller` is enough; `seller_deposit` is NOT exempt; `draft` always blocks;
-  the `UserError` names the offending vouchers; empty members pass; collected cash > 0
-  requires `cash_declared_at`). After both Confirm gates and before
-  `submitted → proposal`, Confirm mints at most one `seller_commission` via
-  `_ensure_seller_commission_voucher()` (`document_id` `sc-<uuid4 hex>`, amount =
+  `close_collection_sheet` returns `commission`; `close_collection_sheet` also returns
+  `cash.collected`, `cash.banked` and `cash.to_administration` (Cash to Administration,
+  what the seller hands in). `get_collection_summary` returns the open sheet's Planilla
+  totals, including `cash.collected`, `cash.banked` and `commission`, before the close,
+  so the agent knows whether to ask. Whether the rest is deposited or handed in is not
+  stored. Confirm runs only from `submitted` and needs a Collections User;
+  Close/Cancel/Reinstate need a Collections Manager (`AccessError`). Existing
+  `open`/`closed` rows stay on upgrade (no remap). A raw `state` write is dispatched to
+  the matching action (same role checks) or refused, so it is never a shortcut. Sheets
+  inherit `mail.thread` + `mail.activity.mixin`; Seller Close, Declare Cash, Confirm,
+  Close/Cancel/Reinstate SHOULD be tracked in chatter. Confirm runs only from
+  `submitted` (every member `validated_collections`, except
+  `CONFIRM_REVIEW_EXEMPT_TYPES` — `cash` and `seller_commission`, neither of which
+  carries a designated proof, so `validated_seller` is enough; `seller_deposit` is NOT
+  exempt; `draft` always blocks; the `UserError` names the offending vouchers; empty
+  members pass; collected cash > 0 requires `cash_declared_at`). After both Confirm
+  gates and before `submitted → proposal`, Confirm mints at most one `seller_commission`
+  via `_ensure_seller_commission_voucher()` (`document_id` `sc-<uuid4 hex>`, amount =
   `commission_withheld`, ends `validated_collections`) inside the
   `collection_seller_commission_mint` scope. Zero withheld with no member is a no-op. An
   existing commission voucher is **re-synced** instead (also on Declare Cash): its
@@ -520,16 +520,14 @@ docker exec -i seedian-odoo-1 odoo -d devel -u collection --stop-after-init
     open sheet → same `UserError` as `get_collection_allocation`. Disabled sellers MAY
     still close. No `sudo()`, no `sheet_id`, no report bytes.
   - Method-discovered `@mcp_tool` `declare_collection_cash` (`category=write`,
-    `registry=mcp`) in `tools/collection_cash_declare.py`. Required integer `seller_id`
-    plus `commission_withheld` (decimal strings and numeric zero accepted; negative →
-    generic `UserError`); MUST NOT accept `cash_on_hand`. Collections User caller;
-    `_collection_require_internal_seller` then lock, `_submitted_sheets_for_seller`
-    (MUST NOT `_open_sheets_for_seller`), `check_access("write")`,
-    `action_declare_cash`. Success
-    `{sheet:{id,name,state,seller_id,date_from,date_to,voucher_count}}` with `state`
-    `submitted`. Zero submitted sheets → `UserError` (MUST NOT `{sheet: null}`). More
-    than one submitted sheet → same `UserError` as `get_collection_allocation`. Disabled
-    sellers MAY still declare. No `sudo()`, no `sheet_id`, no report bytes.
+    `registry=mcp`) in `tools/collection_cash_declare.py`. Kept only to refuse: a
+    submitted sheet is frozen for the seller, and the cash is declared at Seller Close
+    (`close_collection_sheet`). Same schema (`seller_id`, `commission_withheld`);
+    unknown keys (`sheet_id`, `cash_on_hand`) are still rejected first. Collections User
+    caller, then `_collection_mcp_seller`, then always `UserError` "A submitted
+    collection sheet is frozen for the seller: the cash is declared when the seller
+    closes the sheet.". MUST NOT write, lock, look up a sheet or call
+    `action_declare_cash`. No `sudo()`.
   - Method-discovered `@mcp_tool` `create_seller_deposit` (`category=write`,
     `registry=mcp`) in `tools/collection_seller_deposit.py`. Required integer
     `seller_id`, `amount`, `voucher_number`, `voucher_date` (ISO) and nested
@@ -752,7 +750,7 @@ invoke test -m collection --mode=update -d devel
 | `tests/test_collection_mcp_sheet_list.py`           | MCP `list_collection_sheets` discovery, last 4 newest first without cancelled, collected total, seller and company scoping, auth, no write, no sudo                                                                                                                                                        |
 | `tests/test_collection_mcp_sheet_summary.py`        | MCP `get_collection_summary` discovery, seller-only schema, auth, null branch, totals by type, cash/deposit/commission, no write, no sudo                                                                                                                                                                  |
 | `tests/test_collection_mcp_sheet_close.py`          | MCP `close_collection_sheet` discovery, seller-only schema, 0-open UserError, cash.collected, no sudo                                                                                                                                                                                                      |
-| `tests/test_collection_mcp_cash_declare.py`         | MCP `declare_collection_cash` discovery, submitted-only, 0-submitted UserError, no sudo                                                                                                                                                                                                                    |
+| `tests/test_collection_mcp_cash_declare.py`         | MCP `declare_collection_cash` discovery, always refused with no writes (submitted, open, none, several in review), unknown keys first, no sudo                                                                                                                                                             |
 | `tests/test_collection_mcp_seller_deposit.py`       | MCP `create_seller_deposit` discovery, open sheet only (new open sheet when none, refused with `auto_create_sheet` off), seller partner, `validated_seller` outcome, review-queue membership, Approve promote plus cash replacement, unreviewed deposit blocks Confirm, allocation still customer-required |
 | `tests/test_collection_receipt.py`                  | Receipt uniqueness, values, totals, freeze, issued, local Close `closed`, ACL                                                                                                                                                                                                                              |
 | `tests/test_collection_customer_binding.py`         | Customer binding UNIQUE / Collections User ACL `1,0,1,0` / company `ir.rule` / notebook                                                                                                                                                                                                                    |

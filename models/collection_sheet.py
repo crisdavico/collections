@@ -159,16 +159,6 @@ class CollectionSheet(models.Model):
         )
 
     @api.private
-    def _submitted_sheets_for_seller(self, seller, company):
-        return self.search(
-            [
-                ("seller_id", "=", record_id(seller)),
-                ("company_id", "=", record_id(company)),
-                ("state", "in", list(SELLER_DECLARATION_STATES)),
-            ]
-        )
-
-    @api.private
     def _seller_sheets_domain(self, seller, company):
         """Domain of the seller's sheets a seller may see: all but cancelled."""
         return [

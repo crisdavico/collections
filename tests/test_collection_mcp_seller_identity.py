@@ -48,6 +48,7 @@ def _tool_arguments(seller_id):
         "customer_debt": {**seller, "customer_identification": IDENT},
         "get_collection_allocation": {**seller, "customer_identification": IDENT},
         "get_collection_sheet_pdf": dict(seller),
+        "list_collection_sheets": dict(seller),
         "close_collection_sheet": dict(seller),
         "declare_collection_cash": {**seller, "commission_withheld": 1.0},
         "create_seller_deposit": {

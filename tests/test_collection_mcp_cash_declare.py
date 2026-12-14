@@ -19,15 +19,7 @@ from .test_collection_payment import (
 )
 
 TOOL_NAME = "declare_collection_cash"
-_SHEET_KEYS = {
-    "id",
-    "name",
-    "state",
-    "seller_id",
-    "date_from",
-    "date_to",
-    "voucher_count",
-}
+FROZEN_MSG = "A submitted collection sheet is frozen for the seller"
 _FORBIDDEN_INPUT_KEYS = ("sheet_id", "model", "domain", "fields", "context", "order")
 _SOURCE_PATH = (
     Path(__file__).resolve().parents[1] / "tools" / "collection_cash_declare.py"
@@ -35,7 +27,7 @@ _SOURCE_PATH = (
 
 
 class TestCollectionMcpCashDeclare(TransactionCase):
-    """RED: MCP declare_collection_cash on submitted sheets, no sudo."""
+    """MCP declare_collection_cash: refused, a submitted sheet is frozen."""
 
     def setUp(self):
         super().setUp()
@@ -155,99 +147,54 @@ class TestCollectionMcpCashDeclare(TransactionCase):
         for key in _FORBIDDEN_INPUT_KEYS:
             self.assertNotIn(key, schema["properties"])
 
-    def test_internal_seller_declares_on_submitted_sheet(self):
-        """Internal caller MUST declare on the submitted sheet and return identity."""
+    def _assert_frozen(self, arguments=None):
+        before = self.env["collection.sheet"].search_count([])
+        with self.assertRaises(UserError) as ctx:
+            self._call(arguments)
+        self.assertIn(FROZEN_MSG, str(ctx.exception))
+        self.assertEqual(self.env["collection.sheet"].search_count([]), before)
+
+    def test_submitted_sheet_is_frozen_for_the_seller(self):
+        """Declaring on a submitted sheet MUST be refused, the sheet unchanged."""
         sheet = self._create_sheet(cash=12.75)
         self._add_commission(sheet, applied=50.0, percent=10.0)
         sheet.action_seller_close(commission_withheld=0.0)
-        result = self._call()
-        self.assertEqual(set(result), {"sheet", "commission"})
-        payload = result["sheet"]
-        self.assertEqual(set(payload), _SHEET_KEYS)
-        self.assertEqual(payload["id"], sheet.id)
-        self.assertEqual(payload["state"], "submitted")
-        self.assertEqual(payload["seller_id"], self.seller.id)
-        self.assertEqual(
-            result["commission"],
-            {"percent": 10.0, "amount": 5.0, "withheld": 2.25, "owed": 2.75},
-        )
-        self.assertEqual(sheet.state, "submitted")
-        self.assertEqual(sheet.commission_withheld, 2.25)
-        self.assertEqual(sheet.cash_on_hand, 10.5)
-        self.assertTrue(sheet.cash_declared_at)
-        self.assertNotIn("content_base64", result)
-
-    def test_cash_kept_above_the_commission_is_refused(self):
-        """The seller MUST NOT keep more cash than the sheet's commission."""
-        sheet = self._create_sheet(cash=100.0)
-        self._add_commission(sheet, applied=50.0, percent=10.0)
-        sheet.action_seller_close(commission_withheld=0.0)
         declared_at = sheet.cash_declared_at
-        with self.assertRaises(UserError) as ctx:
-            self._call(self._args(commission_withheld=5.01))
-        self.assertIn("commission_withheld", str(ctx.exception))
+        self.assertTrue(declared_at)
+        for withheld in (0.0, 2.25, 5.0):
+            with self.subTest(withheld=withheld):
+                self._assert_frozen(self._args(commission_withheld=withheld))
+        sheet.invalidate_recordset()
+        self.assertEqual(sheet.state, "submitted")
         self.assertEqual(sheet.cash_declared_at, declared_at)
         self.assertFalse(sheet.commission_withheld)
-        self._call(self._args(commission_withheld=5.0))
-        self.assertEqual(sheet.commission_withheld, 5.0)
+        self.assertEqual(sheet.cash_on_hand, 12.75)
 
-    def test_cash_kept_above_the_cash_on_hand_is_refused(self):
-        """The seller MUST NOT keep more than the cash collected minus deposits."""
+    def test_two_submitted_sheets_are_both_left_alone(self):
+        """With several sheets in review, none of them is written."""
+        first = self._create_sheet(cash=5.0)
+        first.action_seller_close(commission_withheld=0.0)
+        second = self._create_sheet(cash=7.0)
+        second.action_seller_close(commission_withheld=0.0)
+        stamps = (first.cash_declared_at, second.cash_declared_at)
+        self._assert_frozen()
+        self.assertEqual((first.cash_declared_at, second.cash_declared_at), stamps)
+
+    def test_open_or_no_sheet_is_refused_without_writes(self):
+        """An open sheet declares its cash at close; no sheet is created here."""
+        self._assert_frozen()
         sheet = self._create_sheet(cash=3.0)
-        self._add_commission(sheet, applied=100.0, percent=10.0)
-        sheet.action_seller_close(commission_withheld=0.0)
-        declared_at = sheet.cash_declared_at
-        with self.assertRaises(UserError) as ctx:
-            self._call(self._args(commission_withheld=4.0))
-        self.assertIn("commission_withheld", str(ctx.exception))
-        self.assertEqual(sheet.cash_declared_at, declared_at)
-        result = self._call(self._args(commission_withheld=3.0))
-        self.assertEqual(
-            result["commission"],
-            {"percent": 10.0, "amount": 10.0, "withheld": 3.0, "owed": 7.0},
-        )
+        self._assert_frozen()
+        self.assertEqual(sheet.state, "open")
+        self.assertFalse(sheet.cash_declared_at)
 
-    def test_cash_on_hand_argument_is_rejected(self):
-        """cash_on_hand is computed: sending it MUST refuse the declaration."""
-        sheet = self._create_sheet(cash=12.75)
-        sheet.action_seller_close(commission_withheld=0.0)
-        declared_at = sheet.cash_declared_at
-        with self.assertRaises(UserError):
-            self._call(self._args(cash_on_hand=10.5))
-        self.assertEqual(sheet.state, "submitted")
-        self.assertEqual(sheet.cash_declared_at, declared_at)
-        self.assertFalse(sheet.commission_withheld)
-
-    def test_zero_submitted_sheets_raise_user_error_not_null(self):
-        """Zero submitted sheets MUST raise UserError and MUST NOT return null."""
-        for setup in ("none", "open"):
-            with self.subTest(setup=setup):
-                if setup == "open":
-                    self._create_sheet()
-                before = self.env["collection.sheet"].search_count([])
+    def test_unknown_arguments_are_still_rejected(self):
+        """sheet_id or cash_on_hand MUST still be refused as unknown keys."""
+        for extra in ({"sheet_id": 1}, {"cash_on_hand": 10.5}):
+            with self.subTest(extra=extra):
                 with self.assertRaises(UserError) as ctx:
-                    result = self._call()
-                    self.assertNotEqual(result, {"sheet": None})
-                self.assertNotIn("{sheet: null}", str(ctx.exception))
-                self.assertEqual(self.env["collection.sheet"].search_count([]), before)
-
-    def test_sheet_id_is_rejected(self):
-        """Passing sheet_id MUST refuse and MUST NOT stamp declarations."""
-        sheet = self._create_sheet()
-        sheet.action_seller_close()
-        with self.assertRaises(UserError):
-            self._call(self._args(sheet_id=sheet.id))
-        self.assertEqual(sheet.state, "submitted")
-        self.assertFalse(sheet.cash_declared_at)
-
-    def test_open_sheet_is_not_the_declare_target(self):
-        """An open sheet MUST NOT be declared; the tool targets submitted only."""
-        sheet = self._create_sheet()
-        self.assertEqual(sheet.state, "open")
-        with self.assertRaises(UserError):
-            self._call()
-        self.assertEqual(sheet.state, "open")
-        self.assertFalse(sheet.cash_declared_at)
+                    self._call(self._args(**extra))
+                self.assertNotIn(FROZEN_MSG, str(ctx.exception))
 
     def test_portal_and_public_callers_denied_access_error(self):
         """Portal and public callers MUST receive AccessError."""
@@ -273,4 +220,5 @@ class TestCollectionMcpCashDeclare(TransactionCase):
         method_code = inspect.getsource(method)
         self.assertNotIn(".sudo(", method_code)
         self.assertNotIn("_open_sheets_for_seller", method_code)
-        self.assertIn("_submitted_sheets_for_seller", method_code)
+        self.assertNotIn("_submitted_sheets_for_seller", method_code)
+        self.assertNotIn("action_declare_cash", method_code)

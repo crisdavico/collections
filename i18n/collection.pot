@@ -110,6 +110,14 @@ msgid "A seller is required."
 msgstr ""
 
 #. module: collection
+#. odoo-python
+#: code:addons/collection/tools/collection_cash_declare.py:0
+msgid ""
+"A submitted collection sheet is frozen for the seller: the cash is declared "
+"when the seller closes the sheet."
+msgstr ""
+
+#. module: collection
 #. odoo-javascript
 #. odoo-python
 #: code:addons/collection/models/collection_voucher.py:0
@@ -3879,12 +3887,6 @@ msgstr ""
 
 #. module: collection
 #. odoo-python
-#: code:addons/collection/tools/collection_cash_declare.py:0
-msgid "This seller has no submitted collection sheet."
-msgstr ""
-
-#. module: collection
-#. odoo-python
 #: code:addons/collection/tools/sheet_report.py:0
 msgid "This seller has no such collection sheet."
 msgstr ""
@@ -4415,7 +4417,6 @@ msgstr ""
 
 #. module: collection
 #. odoo-python
-#: code:addons/collection/tools/collection_cash_declare.py:0
 #: code:addons/collection/tools/collection_sheet_close.py:0
 msgid "commission_withheld must be an amount."
 msgstr ""
@@ -4423,7 +4424,6 @@ msgstr ""
 #. module: collection
 #. odoo-python
 #: code:addons/collection/models/collection_sheet.py:0
-#: code:addons/collection/tools/collection_cash_declare.py:0
 msgid "commission_withheld must be zero or more."
 msgstr ""
 
