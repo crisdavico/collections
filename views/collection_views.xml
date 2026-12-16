@@ -700,7 +700,6 @@
                                     <field name="state" />
                                     <field name="document_type" />
                                     <field name="amount" />
-                                    <field name="collected_amount" sum="Total" />
                                     <field name="currency_id" column_invisible="1" />
                                     <button
                     name="action_remove_from_sheet"

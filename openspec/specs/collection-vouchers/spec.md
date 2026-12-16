@@ -436,7 +436,8 @@ list or Payment Lines.
 `collected_amount` MUST be stored and equal `amount`, except on `seller_deposit` and
 `seller_commission` vouchers, where it MUST be 0: that cash is already counted on the
 customer's own voucher. Tables that can hold those vouchers (Payment Vouchers list and the
-sheet's Vouchers page) MUST total `collected_amount` and MUST NOT total `amount`.
+sheet's Vouchers page) MUST NOT total `amount`. The Payment Vouchers list MUST total
+`collected_amount`; the sheet's Vouchers page MUST NOT show it and has no footer total.
 
 (Previously: MUST keep Reassign Customers kanban; closed-sheet membership writes
 rejected.)
