@@ -1538,21 +1538,31 @@ was the only trigger. Before that: The trigger matched `seller_deposit` only.)
 
 When Confirm is about to mint a seller commission (a declared `commission_withheld`
 above zero and no commission voucher yet), it MUST first fund receipts for every
-allocation of the sheet that holds no receipt value and applies money: for each document kind, the
-receipt of that kind (created when missing) MUST get values from the allocation's
-vouchers up to the amount that kind applies, `cash` vouchers first and then by voucher
-id, never above a voucher's free amount (its amount minus its receipt values and its
+allocation of the sheet that applies money: for each document kind, the receipt of that
+kind (created when missing) MUST get values from the allocation's vouchers for the
+amount that kind applies and the receipt does not hold yet, `cash` vouchers first and
+then by voucher id, never above a voucher's free amount (its amount minus its receipt values and its
 replaced cash). Voucher money beyond the applied amount MUST stay unassigned for the
-receipt proposal board. Allocations that already hold receipt values, or apply nothing,
-MUST be left unchanged. When it funded any receipt, Confirm MUST then run cash
-replacement for the sheet's `validated_collections` `seller_deposit` vouchers, so the
+receipt proposal board. Existing receipt values MUST NOT move, an `issued` receipt MUST
+NOT be funded, and allocations that apply nothing MUST be left unchanged. When it funded
+any receipt, Confirm MUST then run cash replacement for the sheet's `validated_collections` `seller_deposit` vouchers, so the
 commission it mints replaces the cash left. Without a commission to mint, Confirm MUST
 NOT create receipts: the receipt proposal board builds them. Confirm MUST refuse an
 over-applied allocation before funding. A Reset to Open followed by Confirm MUST NOT
 fund again. (Previously: Only the agent's allocation tools and the receipt proposal
 board placed money on receipts, so a back-office allocation reached Confirm with no
 receipt value and a declared commission raised "Seller commission exceeds replaceable
-cash.")
+cash."; then Confirm funded only allocations without any receipt value, so cash added by
+hand to a customer the agent had loaded raised the same error.)
+
+#### Scenario: Cash added by hand to a customer the agent loaded
+
+- GIVEN a submitted sheet whose allocation holds 500 from a `bank_transfer` on its
+  quotation receipt, and a `cash` voucher of 300 on no receipt that is applied to an
+  invoice, with a declared commission of 250
+- WHEN Confirm runs
+- THEN the quotation receipt MUST still hold 500 from the transfer
+- AND the invoice receipt MUST hold 50 from the cash and 250 from the commission
 
 #### Scenario: Back-office allocation with cash, deposit and commission
 

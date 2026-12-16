@@ -502,15 +502,16 @@ class CollectionSheet(models.Model):
         """Fund receipts from each allocation's vouchers for the commission.
 
         The agent and the receipt proposal board place the money on receipts;
-        an allocation made in the back office only applies debt and lists its
-        vouchers, so the commission Confirm mints would find no cash to
-        replace. When Confirm is about to mint one, each document kind's
-        receipt is funded up to what that kind applies, cash first so deposits
-        and the commission can replace it, and the approved deposits' cash
-        replacement runs again over the new values (it only replaces what they
-        do not hold yet). Without a commission to mint, and for allocations
-        that already hold receipt values or apply nothing, the receipts stay
-        with the board, as does any voucher money beyond the applied amount.
+        work done in the back office only applies debt and lists vouchers, so
+        the commission Confirm mints would not find that cash on a receipt.
+        When Confirm is about to mint one, each document kind's receipt is
+        funded with what that kind applies and its receipt does not hold yet,
+        cash first so deposits and the commission can replace it, and the
+        approved deposits' cash replacement runs again over the new values (it
+        only replaces what they did not replace yet). Money already on a
+        receipt never moves and an issued receipt is never funded. Without a
+        commission to mint the receipts stay with the board, as does any
+        voucher money beyond the applied amount.
         """
         self.ensure_one()
         currency = self.company_id.currency_id
@@ -522,8 +523,6 @@ class CollectionSheet(models.Model):
         Value = self.env["collection.receipt.value"]
         built = False
         for allocation in self.allocation_ids:
-            if allocation.receipt_ids.value_ids:
-                continue
             vouchers = allocation.voucher_ids.sorted(
                 lambda voucher: (voucher.document_type != "cash", voucher.id)
             )
@@ -536,23 +535,29 @@ class CollectionSheet(models.Model):
                 for voucher in vouchers
             }
             for kind, _label in DOCUMENT_KIND_SELECTION:
-                applied = currency.round(
-                    sum(
-                        allocation.line_ids.filtered(
-                            lambda line, current=kind: line.document_kind == current
-                        ).mapped("amount_applied")
-                    )
+                receipt = allocation.receipt_ids.filtered(
+                    lambda row, current=kind: row.document_kind == current
+                )[:1]
+                if receipt.state == "issued":
+                    continue
+                applied = sum(
+                    allocation.line_ids.filtered(
+                        lambda line, current=kind: line.document_kind == current
+                    ).mapped("amount_applied")
+                )
+                missing = currency.round(
+                    applied - sum(receipt.value_ids.mapped("amount"))
                 )
                 for voucher in vouchers:
-                    if currency.compare_amounts(applied, 0.0) <= 0:
+                    if currency.compare_amounts(missing, 0.0) <= 0:
                         break
-                    amount = min(applied, free[voucher])
+                    amount = min(missing, free[voucher])
                     if currency.compare_amounts(amount, 0.0) <= 0:
                         continue
                     receipt = allocation._receipt_get_or_create(kind)
                     Value._grow_voucher_amount(receipt, voucher, amount)
                     free[voucher] = currency.round(free[voucher] - amount)
-                    applied = currency.round(applied - amount)
+                    missing = currency.round(missing - amount)
                     built = True
         if built:
             self.voucher_ids.filtered(

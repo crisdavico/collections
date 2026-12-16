@@ -918,6 +918,199 @@ class TestCollectionSheet(TransactionCase):
         self.assertEqual(sheet.state, "proposal")
         self.assertFalse(allocation.receipt_ids)
 
+    def _hand_added_cash_sheet(self):
+        """The agent put 500 on a quotation receipt; 300 cash came in by hand.
+
+        The back office adds the cash to the same customer and applies it to an
+        invoice, so the allocation holds receipt values but not for that cash.
+        """
+        sheet = self._create_sheet()
+        self._enable_seller_commission_type()
+        transfer = self._create_voucher(
+            customer_identification="CUST-SC-MIXED",
+            sheet_id=sheet.id,
+            document_type="bank_transfer",
+            amount=500.0,
+        )
+        allocation = self._create_balanced_allocation(
+            sheet, transfer, invoice_id="PRE-SC-MIXED"
+        )
+        allocation.line_ids.document_kind = "quotation"
+        quotation = allocation._receipt_get_or_create("quotation")
+        self.env["collection.receipt.value"].create(
+            {"receipt_id": quotation.id, "voucher_id": transfer.id, "amount": 500.0}
+        )
+        cash = self._create_voucher(
+            partner_id=transfer.partner_id.id,
+            sheet_id=sheet.id,
+            document_type="cash",
+            amount=300.0,
+        )
+        allocation.write(
+            {
+                "voucher_ids": [Command.link(cash.id)],
+                "line_ids": [
+                    Command.create(
+                        {
+                            "external_invoice_id": "INV-SC-MIXED",
+                            "invoice_number": "INV-SC-MIXED",
+                            "document_kind": "invoice",
+                            "invoice_balance": 300.0,
+                            "amount_applied": 300.0,
+                        }
+                    )
+                ],
+            }
+        )
+        transfer.action_validate_seller()
+        self._mark_validated_collections(transfer)
+        return sheet, allocation, transfer, cash
+
+    def test_confirm_tops_up_receipts_that_already_hold_money(self):
+        """Cash added by hand to a customer the agent loaded funds its receipt.
+
+        Confirm skipped every allocation with a receipt value, so this cash was
+        on no receipt and a commission it covers was refused.
+        """
+        sheet, allocation, transfer, cash = self._hand_added_cash_sheet()
+        self.assertFalse(cash.receipt_value_ids)
+        self._submit_declared_cash(sheet, cash, 250.0)
+
+        sheet.action_confirm()
+
+        self.assertEqual(sheet.state, "proposal")
+        commission = self._commission_vouchers(sheet)
+        self.assertEqual(
+            self._values_by_voucher(allocation),
+            {transfer: 500.0, cash: 50.0, commission: 250.0},
+        )
+        by_kind = {
+            receipt.document_kind: receipt.total_values
+            for receipt in allocation.receipt_ids
+        }
+        self.assertEqual(by_kind, {"quotation": 500.0, "invoice": 300.0})
+        self.assertAlmostEqual(cash.replaced_amount, 250.0, places=2)
+        self.assertAlmostEqual(allocation.total_vouchers, 800.0, places=2)
+
+    def test_confirm_never_tops_up_an_issued_receipt(self):
+        """Cash meant for an issued receipt is swapped without touching it."""
+        sheet, allocation, _transfer, cash = self._hand_added_cash_sheet()
+        issued = allocation._receipt_get_or_create("invoice")
+        with privileged("collection_receipt_issuing"):
+            issued.write({"state": "issued", "external_receipt_id": "RC-ISSUED"})
+        self._submit_declared_cash(sheet, cash, 250.0)
+
+        sheet.action_confirm()
+
+        self.assertEqual(sheet.state, "proposal")
+        self.assertFalse(issued.value_ids)
+        self.assertAlmostEqual(cash.replaced_amount, 250.0, places=2)
+
+    def test_confirm_keeps_unapplied_cash_on_the_customers_account(self):
+        """Cash that pays no document stays the customer's advance at Confirm.
+
+        The swap must not change what the customer paid nor the commission the
+        seller earns on it.
+        """
+        sheet = self._create_sheet(commission_percent=10.0)
+        self._enable_seller_commission_type()
+        cash = self._create_voucher(
+            customer_identification="CUST-SC-ADVANCE",
+            sheet_id=sheet.id,
+            document_type="cash",
+            amount=1000.0,
+        )
+        allocation = self.env["collection.allocation"].create(
+            {
+                "sheet_id": sheet.id,
+                "partner_id": cash.partner_id.id,
+                "voucher_ids": [Command.set(cash.ids)],
+            }
+        )
+        earned = sheet.commission_amount
+        self.assertGreater(earned, 50.0)
+        self._submit_declared_cash(sheet, cash, 50.0)
+
+        sheet.action_confirm()
+
+        commission = self._commission_vouchers(sheet)
+        self.assertEqual(
+            self._values_by_voucher(allocation), {cash: 950.0, commission: 50.0}
+        )
+        self.assertAlmostEqual(allocation.total_vouchers, 1000.0, places=2)
+        self.assertAlmostEqual(sheet.commission_amount, earned, places=2)
+
+    def _cash_off_receipts_sheet(self):
+        """100 cash on a receipt, 60 of it left off, and 40 on no allocation."""
+        sheet = self._create_sheet()
+        self._enable_seller_commission_type()
+        cash, allocation, receipt, value = self._funded_cash_on_sheet(
+            sheet, amount=160.0, customer="CUST-SC-PART"
+        )
+        allocation.line_ids.amount_applied = 100.0
+        value.amount = 100.0
+        loose = self._create_voucher(
+            customer_identification="CUST-SC-LOOSE",
+            sheet_id=sheet.id,
+            document_type="cash",
+            amount=40.0,
+        )
+        self.assertFalse(loose.allocation_id)
+        return sheet, allocation, receipt, cash, loose
+
+    def test_confirm_swaps_cash_left_off_every_receipt(self):
+        """Money on no receipt covers the rest of the commission.
+
+        That share of the commission is on no receipt either: the board's
+        unassigned pool shows it. Reset to Open gives all of it back.
+        """
+        sheet, allocation, receipt, cash, loose = self._cash_off_receipts_sheet()
+        self._submit_declared_cash(sheet, cash | loose, 190.0)
+
+        sheet.action_confirm()
+
+        self.assertEqual(sheet.state, "proposal")
+        commission = self._commission_vouchers(sheet)
+        self.assertAlmostEqual(commission.amount, 190.0, places=2)
+        self.assertAlmostEqual(commission.replacing_amount, 190.0, places=2)
+        self.assertEqual(self._values_by_voucher(allocation), {commission: 100.0})
+        self.assertAlmostEqual(cash.replaced_amount, 160.0, places=2)
+        self.assertAlmostEqual(loose.replaced_amount, 30.0, places=2)
+        self.assertAlmostEqual(allocation.total_vouchers, 100.0, places=2)
+
+        sheet.action_reset_to_open()
+
+        self.assertFalse(self._commission_vouchers(sheet))
+        self.assertAlmostEqual(cash.replaced_amount, 0.0, places=2)
+        self.assertAlmostEqual(loose.replaced_amount, 0.0, places=2)
+        self.assertAlmostEqual(receipt.total_values, 100.0, places=2)
+
+    def test_redeclared_commission_swaps_cash_left_off_receipts_once(self):
+        """A new declaration after Reinstate undoes the old swap first."""
+        sheet, _allocation, receipt, cash, loose = self._cash_off_receipts_sheet()
+        self._submit_declared_cash(sheet, cash | loose, 190.0)
+        sheet.action_confirm()
+        sheet.action_cancel()
+        sheet.action_reinstate()
+
+        sheet.action_declare_cash(commission_withheld=120.0)
+
+        commission = self._commission_vouchers(sheet)
+        self.assertAlmostEqual(commission.amount, 120.0, places=2)
+        self.assertAlmostEqual(commission.replacing_amount, 120.0, places=2)
+        self.assertAlmostEqual(
+            cash.replaced_amount + loose.replaced_amount, 120.0, places=2
+        )
+        self.assertAlmostEqual(receipt.total_values, 100.0, places=2)
+
+    def test_confirm_refuses_a_commission_above_the_sheet_cash(self):
+        """Only a commission the sheet's cash cannot cover is refused."""
+        sheet, _allocation, _receipt, cash, loose = self._cash_off_receipts_sheet()
+        self._submit_declared_cash(sheet, cash | loose, 200.01)
+
+        with self.assertRaisesRegex(UserError, "exceeds replaceable cash"):
+            sheet.action_confirm()
+
     def test_confirm_mints_one_seller_commission_and_replaces_cash(self):
         """Confirm MUST mint one sc-<uuid> commission and replace that cash."""
         sheet = self._create_sheet()

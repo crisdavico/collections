@@ -374,9 +374,17 @@ double-consume a value.
 
 When a `seller_deposit` cannot spend its whole amount because replaceable cash ran out,
 the remainder MUST be silently dropped as today. When a `seller_commission` cannot spend
-its whole amount, the system MUST raise `UserError`: a commission larger than the cash
-still held by the seller is an impossible declaration. When the sheet has no allocations
-or no cash values, `seller_deposit` replacement MUST be a silent no-op. `create_receipt`
+its whole amount on receipts, it MUST replace the sheet's non-draft `cash` money that is
+on no receipt, oldest upload first. A `cash` voucher of an allocation with no receipt
+value and no replaced cash MUST first go in full on account on that allocation's invoice
+receipt, unless it is `issued`, so the allocation's `total_vouchers` and the sheet's
+commission do not change. Any other money off the receipts MUST be replaced on
+`replaced_amount` / `replacing_amount` alone, leaving that share of the commission
+unassigned. Only when an amount is still left MUST the system raise `UserError`: a
+commission larger than the cash still held by the seller is an impossible declaration.
+Cash a voucher already replaced MUST count as covered when replacement runs again.
+
+When the sheet has no allocations or no cash values, `seller_deposit` replacement MUST be a silent no-op. `create_receipt`
 serialization is out of scope. (Previously: The engine matched `seller_deposit` only,
 walked `issued` receipts — where shrinking a value raises and aborts the whole promotion
 — and always dropped an unspent remainder silently.)
@@ -438,6 +446,22 @@ walked `issued` receipts — where shrinking a value raises and aborts the whole
 - WHEN both reach `validated_collections`
 - THEN total replaced MUST equal 100
 - AND no cash value MUST be consumed twice
+
+#### Scenario: Commission above the cash on receipts
+
+- GIVEN 100 of cash on a receipt, 60 left off it and 40 on no allocation, and a
+  `seller_commission` 190
+- WHEN that commission reaches `validated_collections`
+- THEN 190 MUST be replaced, 100 of it on the receipt
+- AND resetting the sheet to open MUST give the 190 back
+
+#### Scenario: Unapplied cash stays the customer's advance
+
+- GIVEN an allocation that applies nothing with a `cash` voucher of 1000 on no receipt,
+  and a `seller_commission` 50
+- WHEN that commission reaches `validated_collections`
+- THEN the invoice receipt MUST hold 950 from the cash and 50 from the commission
+- AND `total_vouchers` and the sheet's commission MUST NOT change
 
 #### Scenario: Over-declared commission refused
 
