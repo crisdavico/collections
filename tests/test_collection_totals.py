@@ -16,7 +16,8 @@ from .test_collection_payment import dummy_customer_partner, ensure_enabled_sell
 # (view, embedded list field or None for the view's own list) -> totalled columns.
 TOTALLED_COLUMNS = {
     ("view_collection_voucher_list", None): {"collected_amount"},
-    ("view_collection_sheet_form", "voucher_ids"): {"collected_amount"},
+    # No amount: seller deposits and commissions repeat the customer's cash.
+    ("view_collection_sheet_form", "voucher_ids"): set(),
     ("view_collection_sheet_form", "allocation_ids"): {
         "total_debt",
         "total_vouchers",
@@ -114,6 +115,15 @@ class TestCollectionTotals(TransactionCase):
                     for node in table.xpath("./field[@sum]")
                 }
                 self.assertEqual(totalled, dict.fromkeys(expected, "Total"))
+
+    def test_sheet_vouchers_show_only_the_amount(self):
+        root = etree.fromstring(
+            self.env.ref("collection.view_collection_sheet_form").arch
+        )
+        (table,) = root.xpath("//field[@name='voucher_ids']/list")
+        columns = [node.get("name") for node in table.xpath("./field")]
+        self.assertIn("amount", columns)
+        self.assertNotIn("collected_amount", columns)
 
     def test_collected_amount_leaves_out_replaced_customer_cash(self):
         """A seller deposit or commission is cash its customer voucher counts."""

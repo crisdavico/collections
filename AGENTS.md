@@ -695,7 +695,8 @@ docker exec -i seedian-odoo-1 odoo -d devel -u collection --stop-after-init
   `invoice_amount`, `invoice_balance`, and `amount_applied`. Money columns have a footer
   `sum="Total"` (`tests/test_collection_totals.py` lists them all), except two that
   would count money twice: voucher `amount` where seller deposits or commissions can
-  appear (total the stored `collected_amount`), and `residual` in the Collection
+  appear (the Payment Vouchers list totals the stored `collected_amount`; the sheet's
+  Vouchers page shows only `amount`, with no total), and `residual` in the Collection
   Allocations list (an unpaid debt is on every later sheet). Collection Receipts and the
   allocation Receipts list MUST NOT show `external_receipt_id`. Allocation form
   notebooks Vouchers, Customer Debt and Receipts. Customer Debt has **Add Debt** (saved
