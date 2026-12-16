@@ -429,19 +429,30 @@ list or Payment Lines.
 
 | Surface      | MUST                                                                                                            |
 | ------------ | --------------------------------------------------------------------------------------------------------------- |
-| List visible | `name`, `create_date`, `sheet_id`, `seller_id`, `document_type`, `amount`, `state`                              |
+| List visible | `name`, `create_date`, `sheet_id`, `seller_id`, `document_type`, `amount`, `collected_amount` (footer total), `state` |
 | List hide    | `partner_id`, `company_id`, `document_id` optional hide; `currency_id` column-invisible                         |
 | Search       | one filter per state; one per `document_type`; Created On `date="create_date"`; keep name/customer/seller/sheet |
 
+`collected_amount` MUST be stored and equal `amount`, except on `seller_deposit` and
+`seller_commission` vouchers, where it MUST be 0: that cash is already counted on the
+customer's own voucher. Tables that can hold those vouchers (Payment Vouchers list and the
+sheet's Vouchers page) MUST total `collected_amount` and MUST NOT total `amount`.
+
 (Previously: MUST keep Reassign Customers kanban; closed-sheet membership writes
 rejected.)
+
+#### Scenario: Collected leaves out seller deposits and commissions
+
+- GIVEN a sheet with a 100 bank transfer, a 30 seller deposit and a 20 seller commission
+- WHEN its vouchers are totalled
+- THEN the `collected_amount` total MUST be 100
 
 #### Scenario: Menu and form behaviors
 
 - GIVEN the module installed and a `draft` voucher
 - WHEN Payment Vouchers form opens
 - THEN list MUST show `name`, `create_date`, `sheet_id`, `seller_id`, `document_type`,
-  `amount`, `state`
+  `amount`, `collected_amount`, `state`
 - AND form MUST show non-clickable statusbar, Validate by Seller, readonly
   `create_date`, type-specific fields, chatter; MUST NOT show `received_date`,
   Approve/Reject, Collections, History, or payment-line tables

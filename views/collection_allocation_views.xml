@@ -12,8 +12,8 @@
                 <field name="company_id" optional="hide" />
                 <field name="state" />
                 <field name="revision" optional="hide" />
-                <field name="total_vouchers" />
-                <field name="total_applied" />
+                <field name="total_vouchers" sum="Total" />
+                <field name="total_applied" sum="Total" />
                 <field name="residual" />
                 <field name="currency_id" column_invisible="1" />
             </list>
@@ -146,7 +146,7 @@
                   />
                                     <field name="state" />
                                     <field name="document_type" />
-                                    <field name="amount" />
+                                    <field name="amount" sum="Total" />
                                     <field name="currency_id" column_invisible="1" />
                                 </list>
                             </field>
@@ -193,6 +193,7 @@
                     name="invoice_balance"
                     readonly="1"
                     force_save="1"
+                    sum="Total"
                   />
                                     <field name="issue_date" column_invisible="1" />
                                     <field name="invoice_state" column_invisible="1" />
@@ -201,7 +202,7 @@
                     name="invoice_amount_untaxed"
                     column_invisible="1"
                   />
-                                    <field name="amount_applied" />
+                                    <field name="amount_applied" sum="Total" />
                                     <field name="currency_id" column_invisible="1" />
                                 </list>
                             </field>
@@ -216,9 +217,9 @@
                 >
                                     <field name="document_kind" />
                                     <field name="state" />
-                                    <field name="total_values" />
-                                    <field name="total_applied" />
-                                    <field name="amount_on_account" />
+                                    <field name="total_values" sum="Total" />
+                                    <field name="total_applied" sum="Total" />
+                                    <field name="amount_on_account" sum="Total" />
                                     <field name="currency_id" column_invisible="1" />
                                 </list>
                             </field>

@@ -13,6 +13,7 @@
                 <field name="seller_id" domain="[('id', 'in', allowed_seller_ids)]" />
                 <field name="document_type" />
                 <field name="amount" />
+                <field name="collected_amount" sum="Total" />
                 <field name="state" />
                 <field
           name="partner_id"
@@ -664,12 +665,21 @@
                     context="{'collection_partner_ref': True}"
                     string="Customer"
                   />
-                                    <field name="total_debt" string="Total Debt" />
+                                    <field
+                    name="total_debt"
+                    string="Total Debt"
+                    sum="Total"
+                  />
                                     <field
                     name="total_vouchers"
                     string="Total Vouchers Applied"
+                    sum="Total"
                   />
-                                    <field name="residual" string="Residual" />
+                                    <field
+                    name="residual"
+                    string="Residual"
+                    sum="Total"
+                  />
                                     <field name="currency_id" column_invisible="1" />
                                 </list>
                             </field>
@@ -690,6 +700,7 @@
                                     <field name="state" />
                                     <field name="document_type" />
                                     <field name="amount" />
+                                    <field name="collected_amount" sum="Total" />
                                     <field name="currency_id" column_invisible="1" />
                                     <button
                     name="action_remove_from_sheet"
@@ -719,10 +730,15 @@
                                     <field name="document_kind" readonly="1" />
                                     <field name="invoice_number" readonly="1" />
                                     <field name="due_date" readonly="1" />
-                                    <field name="invoice_balance" readonly="1" />
+                                    <field
+                    name="invoice_balance"
+                    readonly="1"
+                    sum="Total"
+                  />
                                     <field
                     name="amount_applied"
                     readonly="parent.state not in ('open', 'submitted', 'proposal')"
+                    sum="Total"
                   />
                                     <field name="currency_id" column_invisible="1" />
                                 </list>

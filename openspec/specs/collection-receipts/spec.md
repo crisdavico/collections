@@ -97,7 +97,8 @@ derived application amounts), and `amount_on_account` = `total_values − total_
 A change that raises a receipt's `total_applied` above its `total_values` MUST be
 refused (`UserError`); lowering the applications of an overdrawn receipt MUST stay
 allowed, and a save of several lines MUST be judged on its end state. Totals MUST
-recompute when stored allocation-line `amount_applied` changes. Recompute
+recompute when stored allocation-line `amount_applied` changes. Totals MUST be stored, so
+grouped receipt lists keep their footer totals. Recompute
 MUST NOT raise because derived applications are a non-stored Many2many. (Previously:
 Totals depended on the non-stored `line_ids` inverse, which raised Cannot convert
 collection.receipt.line_ids to SQL when an existing `amount_applied` was written.)
