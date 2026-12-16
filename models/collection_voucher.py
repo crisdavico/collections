@@ -157,6 +157,14 @@ class CollectionVoucher(models.Model):
         tracking=True,
     )
     amount = fields.Monetary(tracking=True)
+    collected_amount = fields.Monetary(
+        string="Collected",
+        compute="_compute_collected_amount",
+        store=True,
+        help="What the customer paid with this voucher. Zero on a seller deposit "
+        "or commission: that cash is already counted on the customer's own "
+        "voucher.",
+    )
     from_account = fields.Char()
     to_account = fields.Char()
     to_account_bank_id = fields.Many2one(
@@ -305,6 +313,15 @@ class CollectionVoucher(models.Model):
         "Voucher number must be unique per company and customer for "
         "retention certificate vouchers.",
     )
+
+    @api.depends("amount", "document_type")
+    def _compute_collected_amount(self):
+        for voucher in self:
+            voucher.collected_amount = (
+                0.0
+                if voucher.document_type in self._SELLER_PARTNER_TYPES
+                else voucher.amount
+            )
 
     @api.depends(
         "to_account",

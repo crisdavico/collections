@@ -98,6 +98,7 @@ class TestCollectionUi(TransactionCase):
         "seller_id",
         "document_type",
         "amount",
+        "collected_amount",
         "state",
     )
     OPTIONAL_HIDE_LIST_FIELDS = (

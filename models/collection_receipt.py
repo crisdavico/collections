@@ -81,16 +81,19 @@ class CollectionReceipt(models.Model):
     )
     total_values = fields.Monetary(
         compute="_compute_totals",
+        store=True,
         currency_field="currency_id",
         depends=_VALUES_DEPENDS,
     )
     total_applied = fields.Monetary(
         compute="_compute_totals",
+        store=True,
         currency_field="currency_id",
         depends=_APPLIED_DEPENDS,
     )
     amount_on_account = fields.Monetary(
         compute="_compute_totals",
+        store=True,
         currency_field="currency_id",
         depends=_VALUES_DEPENDS + _APPLIED_DEPENDS,
     )

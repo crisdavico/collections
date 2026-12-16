@@ -9,9 +9,9 @@
                 <field name="partner_id" context="{'collection_partner_ref': True}" />
                 <field name="sheet_id" />
                 <field name="state" />
-                <field name="total_values" />
-                <field name="total_applied" />
-                <field name="amount_on_account" />
+                <field name="total_values" sum="Total" />
+                <field name="total_applied" sum="Total" />
+                <field name="amount_on_account" sum="Total" />
                 <field name="currency_id" column_invisible="1" />
             </list>
         </field>
@@ -86,7 +86,7 @@
                             <field name="value_ids">
                                 <list limit="120">
                                     <field name="voucher_id" />
-                                    <field name="amount" />
+                                    <field name="amount" sum="Total" />
                                     <field name="currency_id" column_invisible="1" />
                                 </list>
                             </field>
@@ -101,9 +101,9 @@
                 >
                                     <field name="invoice_number" />
                                     <field name="due_date" />
-                                    <field name="invoice_amount" />
-                                    <field name="invoice_balance" />
-                                    <field name="amount_applied" />
+                                    <field name="invoice_amount" sum="Total" />
+                                    <field name="invoice_balance" sum="Total" />
+                                    <field name="amount_applied" sum="Total" />
                                     <field name="currency_id" column_invisible="1" />
                                 </list>
                             </field>

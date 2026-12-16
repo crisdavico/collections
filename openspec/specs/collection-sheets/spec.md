@@ -691,7 +691,9 @@ collection-allocations), opening the allocation form. Vouchers MUST show all
 tab MUST NOT create, remove, or delete vouchers. Debt MUST list all allocation
 invoice/debt lines for the sheet; only `amount_applied` MUST be editable when `open`,
 `submitted`, or `proposal`; create and delete MUST be disabled. Unlink of membership
-MUST remain via voucher `sheet_id` while `open` or `submitted`. (Previously: Draft
+MUST remain via voucher `sheet_id` while `open` or `submitted`. Footers MUST total
+`total_debt`, `total_vouchers` and Residual on Allocations, `collected_amount` on Vouchers,
+and `invoice_balance` and `amount_applied` on Debt. (Previously: Draft
 allocations and debt editable when `open` or `proposal`; voucher members openable only
 when `open`.)
 

@@ -9,7 +9,7 @@
                 <field name="invoice_number" />
                 <field name="external_invoice_id" optional="hide" />
                 <field name="due_date" />
-                <field name="invoice_balance" />
+                <field name="invoice_balance" sum="Total" />
                 <field name="currency_id" column_invisible="1" />
             </list>
         </field>
@@ -49,7 +49,7 @@
                             <field name="document_kind" />
                             <field name="invoice_number" />
                             <field name="due_date" />
-                            <field name="invoice_balance" />
+                            <field name="invoice_balance" sum="Total" />
                             <field name="currency_id" column_invisible="1" />
                         </list>
                     </field>

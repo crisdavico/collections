@@ -692,7 +692,11 @@ docker exec -i seedian-odoo-1 odoo -d devel -u collection --stop-after-init
   the form does not issue). The receipt form notebooks Values (`value_ids`) then Applied
   Debt (`line_ids`, computed applications with `amount_applied > 0`;
   `create`/`delete`/`edit` false). Applied Debt lists `invoice_number`, `due_date`,
-  `invoice_amount`, `invoice_balance`, and `amount_applied`. Collection Receipts and the
+  `invoice_amount`, `invoice_balance`, and `amount_applied`. Money columns have a footer
+  `sum="Total"` (`tests/test_collection_totals.py` lists them all), except two that
+  would count money twice: voucher `amount` where seller deposits or commissions can
+  appear (total the stored `collected_amount`), and `residual` in the Collection
+  Allocations list (an unpaid debt is on every later sheet). Collection Receipts and the
   allocation Receipts list MUST NOT show `external_receipt_id`. Allocation form
   notebooks Vouchers, Customer Debt and Receipts. Customer Debt has **Add Debt** (saved
   writable only) and `create="false"` on the embedded list; identity/balance columns are
