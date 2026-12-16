@@ -26,6 +26,12 @@ msgstr ""
 
 #. module: collection
 #. odoo-python
+#: code:addons/collection/models/collection_sheet.py:0
+msgid "%(allocation)s: applied %(applied)s, collected %(collected)s"
+msgstr "%(allocation)s: aplicado %(applied)s, cobrado %(collected)s"
+
+#. module: collection
+#. odoo-python
 #: code:addons/collection/models/res_company.py:0
 msgid "%(count)s sellers imported and enabled."
 msgstr "%(count)s vendedores importados y habilitados."
@@ -80,12 +86,27 @@ msgstr ""
 
 #. module: collection
 #. odoo-python
+#: code:addons/collection/models/collection_allocation.py:0
+msgid ""
+"A confirmed allocation can only be on a closed collection sheet.\n"
+"\n"
+"Close the sheet to confirm its allocations."
+msgstr ""
+"Una asignación confirmada solo puede estar en una planilla de cobranza cerrada.\n"
+"\n"
+"Cierre la planilla para confirmar sus asignaciones."
+
+#. module: collection
+#. odoo-python
 #: code:addons/collection/models/collection_voucher.py:0
 msgid ""
-"A deferred check must have a payment date strictly after the issue date."
+"A deferred check needs a payment date later than its issue date.\n"
+"\n"
+"Complete both dates, or change the check type."
 msgstr ""
-"Un cheque diferido debe tener una fecha de pago posterior a la fecha de "
-"emisión."
+"Un cheque diferido necesita una fecha de pago posterior a su fecha de emisión.\n"
+"\n"
+"Complete ambas fechas o cambie el tipo de cheque."
 
 #. module: collection
 #. odoo-python
@@ -95,9 +116,87 @@ msgstr "Se imputó un documento en el recibo del tipo equivocado."
 
 #. module: collection
 #. odoo-python
-#: code:addons/collection/models/res_company.py:0
-msgid "A seller binding belongs to another company."
-msgstr "Un vínculo de vendedor pertenece a otra empresa."
+#: code:addons/collection/models/collection_allocation.py:0
+msgid ""
+"A draft allocation can only be on an open, submitted, proposal or cancelled collection sheet.\n"
+"\n"
+"Choose another sheet, or use the Reset to Open button on this one first."
+msgstr ""
+"Una asignación en borrador solo puede estar en una planilla de cobranza abierta, rendida, en propuesta o cancelada.\n"
+"\n"
+"Elija otra planilla o use primero el botón Restablecer a Abierta en esta."
+
+#. module: collection
+#. odoo-python
+#: code:addons/collection/models/collection_sheet.py:0
+msgid ""
+"A new collection sheet always starts as Open.\n"
+"\n"
+"Create it first, then use its buttons to move it forward."
+msgstr ""
+"Una planilla de cobranza nueva siempre comienza como Abierta.\n"
+"\n"
+"Créela primero y luego use sus botones para avanzar."
+
+#. module: collection
+#. odoo-python
+#: code:addons/collection/models/collection_sheet.py:0
+msgid ""
+"A seller can have only one open collection sheet at a time.\n"
+"\n"
+"Create a single sheet for each seller."
+msgstr ""
+"Un vendedor puede tener una sola planilla de cobranza abierta a la vez.\n"
+"\n"
+"Cree una única planilla por vendedor."
+
+#. module: collection
+#. odoo-python
+#: code:addons/collection/models/collection_voucher.py:0
+msgid ""
+"A seller commission cannot have a customer because it belongs to the seller.\n"
+"\n"
+"Leave the customer empty; it is filled in automatically."
+msgstr ""
+"Una comisión del vendedor no puede tener un cliente porque pertenece al vendedor.\n"
+"\n"
+"Deje vacío el cliente; se completa automáticamente."
+
+#. module: collection
+#. odoo-python
+#: code:addons/collection/models/collection_voucher.py:0
+msgid ""
+"A seller commission cannot have a customer identification because it belongs to the seller.\n"
+"\n"
+"Leave the customer identification empty."
+msgstr ""
+"Una comisión del vendedor no puede tener identificación de cliente porque pertenece al vendedor.\n"
+"\n"
+"Deje vacía la identificación del cliente."
+
+#. module: collection
+#. odoo-python
+#: code:addons/collection/models/collection_voucher.py:0
+msgid ""
+"A seller deposit cannot have a customer because it belongs to the seller.\n"
+"\n"
+"Leave the customer empty; it is filled in automatically."
+msgstr ""
+"Un depósito del vendedor no puede tener un cliente porque pertenece al vendedor.\n"
+"\n"
+"Deje vacío el cliente; se completa automáticamente."
+
+#. module: collection
+#. odoo-python
+#: code:addons/collection/models/collection_voucher.py:0
+msgid ""
+"A seller deposit cannot have a customer identification because it belongs to the seller.\n"
+"\n"
+"Leave the customer identification empty."
+msgstr ""
+"Un depósito del vendedor no puede tener identificación de cliente porque pertenece al vendedor.\n"
+"\n"
+"Deje vacía la identificación del cliente."
 
 #. module: collection
 #. odoo-python
@@ -110,8 +209,14 @@ msgstr ""
 #. odoo-python
 #: code:addons/collection/models/collection_voucher.py:0
 #: code:addons/collection/models/res_company.py:0
-msgid "A seller is required."
-msgstr "Se requiere un vendedor."
+msgid ""
+"A seller is required.\n"
+"\n"
+"Choose one of the company's enabled sellers."
+msgstr ""
+"Se requiere un vendedor.\n"
+"\n"
+"Elija uno de los vendedores habilitados de la empresa."
 
 #. module: collection
 #. odoo-python
@@ -124,63 +229,29 @@ msgstr ""
 " efectivo se declara al cerrar la planilla."
 
 #. module: collection
-#. odoo-javascript
-#. odoo-python
-#: code:addons/collection/models/collection_voucher.py:0
-#: code:addons/collection/static/src/document_review/document_review_action.esm.js:0
-msgid "A valid collection sheet is required for Document Review."
-msgstr ""
-"Se requiere una planilla de cobranza válida para la Revisión de Documentos."
-
-#. module: collection
 #. odoo-python
 #: code:addons/collection/models/collection_voucher.py:0
 msgid ""
-"A validated voucher cannot go back to Document Review once its collection "
-"sheet is past Submitted. Cancel and reinstate the sheet first."
+"A voucher cannot be set to Validated by Collections by hand because its proof must be reviewed.\n"
+"\n"
+"Approve it in Document Review, from its collection sheet."
 msgstr ""
-"Un comprobante validado no puede volver a la Revisión de Documentos una vez "
-"que su planilla de cobranza superó el estado Rendida. Primero cancele y "
-"restablezca la planilla."
-
-#. module: collection
-#. odoo-python
-#: code:addons/collection/models/collection_voucher.py:0
-msgid ""
-"A validated voucher keeps its designated proof once its collection sheet is "
-"past Submitted: a new one could not be reviewed. Cancel and reinstate the "
-"sheet first."
-msgstr ""
-"Un comprobante validado conserva su respaldo designado una vez que su "
-"planilla de cobranza superó el estado Rendida: uno nuevo no podría "
-"revisarse. Primero cancele y restablezca la planilla."
+"Un comprobante no puede pasarse a mano a Validado por Cobranzas porque su respaldo debe revisarse.\n"
+"\n"
+"Apruébelo en la Revisión de Documentos, desde su planilla de cobranza."
 
 #. module: collection
 #. odoo-python
 #: code:addons/collection/models/collection_voucher.py:0
 #: model:ir.model.constraint,message:collection.constraint_collection_voucher_sheet_requires_seller
-msgid "A voucher assigned to a sheet must have a seller."
-msgstr "Un comprobante asignado a una planilla debe tener un vendedor."
-
-#. module: collection
-#. odoo-python
-#: code:addons/collection/models/collection_voucher.py:0
 msgid ""
-"A voucher can only be removed while its collection sheet is open or "
-"submitted."
+"A voucher on a collection sheet needs a seller.\n"
+"\n"
+"Choose the seller, or remove the voucher from the sheet."
 msgstr ""
-"Un comprobante solo puede quitarse mientras su planilla de cobranza está "
-"abierta o rendida."
-
-#. module: collection
-#. odoo-python
-#: code:addons/collection/models/collection_voucher.py:0
-msgid ""
-"A voucher can only go back to draft while its collection sheet is open or "
-"submitted. Reset the sheet to open first."
-msgstr ""
-"Un comprobante solo puede volver a borrador mientras su planilla de cobranza"
-" está abierta o rendida. Primero debe restablecerse la planilla a Abierta."
+"Un comprobante en una planilla de cobranza necesita un vendedor.\n"
+"\n"
+"Elija el vendedor o quite el comprobante de la planilla."
 
 #. module: collection
 #: model:ir.model.fields,field_description:collection.field_collection_allocation__message_needaction
@@ -264,26 +335,6 @@ msgid "Ajustar al visor"
 msgstr ""
 
 #. module: collection
-#. odoo-python
-#: code:addons/collection/models/collection_voucher.py:0
-msgid "All selected vouchers must belong to the same company."
-msgstr ""
-"Todos los comprobantes seleccionados deben pertenecer a la misma empresa."
-
-#. module: collection
-#. odoo-python
-#: code:addons/collection/models/collection_voucher.py:0
-msgid "All selected vouchers must belong to the same seller."
-msgstr ""
-"Todos los comprobantes seleccionados deben pertenecer al mismo vendedor."
-
-#. module: collection
-#. odoo-python
-#: code:addons/collection/models/collection_voucher.py:0
-msgid "All selected vouchers must have a seller."
-msgstr "Todos los comprobantes seleccionados deben tener un vendedor."
-
-#. module: collection
 #: model:ir.model.fields,field_description:collection.field_collection_allocation_debt_picker__allocation_id
 #: model:ir.model.fields,field_description:collection.field_collection_allocation_line__allocation_id
 #: model:ir.model.fields,field_description:collection.field_collection_receipt__allocation_id
@@ -293,13 +344,15 @@ msgstr "Asignación"
 
 #. module: collection
 #. odoo-python
-#: code:addons/collection/models/collection_voucher.py:0
+#: code:addons/collection/models/collection_allocation_line.py:0
 msgid ""
-"Allocation membership can only change when the current and target "
-"allocations are draft or unset."
+"Allocation %(allocation)s applies %(applied)s on its %(kind)s receipt, but the vouchers of that receipt only add up to %(funded)s.\n"
+"\n"
+"Lower the applied amounts, or add more voucher money to the receipt."
 msgstr ""
-"La pertenencia a una asignación solo puede cambiar cuando la asignación "
-"actual y la de destino están en borrador o sin definir."
+"La asignación %(allocation)s aplica %(applied)s en su recibo de tipo %(kind)s, pero los comprobantes de ese recibo solo suman %(funded)s.\n"
+"\n"
+"Reduzca los importes aplicados o agregue más dinero de comprobantes al recibo."
 
 #. module: collection
 #. odoo-python
@@ -321,60 +374,10 @@ msgid "Allocation request id must be unique."
 msgstr "El id de solicitud de la asignación debe ser único."
 
 #. module: collection
-#. odoo-python
-#: code:addons/collection/models/collection_allocation.py:0
-msgid "Allocation state can only be changed via Close, Cancel, or Open."
-msgstr ""
-"El estado de la asignación solo puede cambiarse mediante Cerrar, Cancelar o "
-"Abrir."
-
-#. module: collection
-#. odoo-python
-#: code:addons/collection/models/collection_allocation.py:0
-msgid "Allocation vouchers must belong to the allocation company."
-msgstr ""
-"Los comprobantes de la asignación deben pertenecer a la empresa de la "
-"asignación."
-
-#. module: collection
-#. odoo-python
-#: code:addons/collection/models/collection_allocation.py:0
-#: code:addons/collection/models/collection_voucher.py:0
-msgid "Allocation vouchers must belong to the allocation sheet."
-msgstr ""
-"Los comprobantes de la asignación deben pertenecer a la planilla de la "
-"asignación."
-
-#. module: collection
-#. odoo-python
-#: code:addons/collection/models/collection_allocation.py:0
-msgid "Allocation vouchers must share the allocation customer."
-msgstr ""
-"Los comprobantes de la asignación deben compartir el cliente de la "
-"asignación."
-
-#. module: collection
 #: model:ir.model.fields,field_description:collection.field_collection_sheet__allocation_ids
 #: model_terms:ir.ui.view,arch_db:collection.view_collection_sheet_form
 msgid "Allocations"
 msgstr "Asignaciones"
-
-#. module: collection
-#. odoo-python
-#: code:addons/collection/models/collection_allocation.py:0
-msgid ""
-"Allocations can only be deleted while their collection sheet is open or "
-"submitted."
-msgstr ""
-"Las asignaciones solo pueden eliminarse mientras su planilla de cobranza "
-"está abierta o rendida."
-
-#. module: collection
-#. odoo-python
-#: code:addons/collection/models/collection_allocation.py:0
-msgid "Allocations with issued collection receipts cannot be deleted."
-msgstr ""
-"Las asignaciones con recibos de cobranza emitidos no se pueden eliminar."
 
 #. module: collection
 #: model:ir.model.fields,field_description:collection.field_collection_company_settings__allowed_document_type_ids
@@ -444,6 +447,28 @@ msgid "An invoice is no longer outstanding."
 msgstr "Una factura ya no está pendiente."
 
 #. module: collection
+#: model:ir.model.constraint,message:collection.constraint_collection_document_type_code_uniq
+msgid ""
+"Another document type already uses this code.\n"
+"\n"
+"Enter a different code."
+msgstr ""
+"Otro tipo de documento ya usa este código.\n"
+"\n"
+"Ingrese un código distinto."
+
+#. module: collection
+#: model:ir.model.constraint,message:collection.constraint_collection_voucher_document_id_uniq
+msgid ""
+"Another voucher already has this document ID.\n"
+"\n"
+"Check whether the voucher was already loaded."
+msgstr ""
+"Otro comprobante ya tiene este ID del documento.\n"
+"\n"
+"Verifique si el comprobante ya fue cargado."
+
+#. module: collection
 #: model_terms:ir.ui.view,arch_db:collection.report_collection_sheet_document
 msgid "Aplicado"
 msgstr ""
@@ -492,34 +517,6 @@ msgstr "Aplicaciones"
 #: model_terms:ir.ui.view,arch_db:collection.view_collection_receipt_form
 msgid "Applied Debt"
 msgstr "Deuda aplicada"
-
-#. module: collection
-#: model:ir.model.constraint,message:collection.constraint_collection_allocation_line_amount_applied_positive
-msgid "Applied amount cannot be negative."
-msgstr "El importe aplicado no puede ser negativo."
-
-#. module: collection
-#. odoo-python
-#: code:addons/collection/models/collection_allocation_line.py:0
-msgid "Applied amount cannot exceed the invoice balance (%(invoice)s)."
-msgstr ""
-"El importe aplicado no puede superar el saldo de la factura (%(invoice)s)."
-
-#. module: collection
-#. odoo-python
-#: code:addons/collection/models/collection_sheet.py:0
-msgid ""
-"Applied amount cannot exceed the money the vouchers actually collected: %s"
-msgstr ""
-"El importe aplicado no puede superar el dinero efectivamente cobrado por los"
-" comprobantes: %s"
-
-#. module: collection
-#. odoo-python
-#: code:addons/collection/models/collection_allocation_line.py:0
-msgid "Applied amount exceeds available invoice balance (%(invoice)s)."
-msgstr ""
-"El importe aplicado supera el saldo disponible de la factura (%(invoice)s)."
 
 #. module: collection
 #. odoo-python
@@ -572,14 +569,6 @@ msgid "Attachment content must be valid base64-encoded data."
 msgstr ""
 "El contenido del archivo adjunto debe ser datos válidos codificados en "
 "base64."
-
-#. module: collection
-#. odoo-python
-#: code:addons/collection/models/collection_voucher.py:0
-msgid "Attachment must be an image or a PDF (detected type: %(mimetype)s)."
-msgstr ""
-"El archivo adjunto debe ser una imagen o un PDF (tipo detectado: "
-"%(mimetype)s)."
 
 #. module: collection
 #. odoo-python
@@ -638,13 +627,6 @@ msgstr "Bancos"
 #: model:ir.model,name:collection.model_base
 msgid "Base"
 msgstr ""
-
-#. module: collection
-#. odoo-python
-#: code:addons/collection/models/collection_connector_customer_binding.py:0
-#: code:addons/collection/models/collection_connector_seller_binding.py:0
-msgid "Binding company must match the connector company."
-msgstr "La empresa del vínculo debe coincidir con la empresa del conector."
 
 #. module: collection
 #: model:ir.model,name:collection.model_calendar_attendee
@@ -711,16 +693,6 @@ msgid "Cash"
 msgstr "Efectivo"
 
 #. module: collection
-#. odoo-python
-#: code:addons/collection/models/collection_voucher.py:0
-msgid ""
-"Cash %s is replaced by a seller deposit or commission. Send that voucher "
-"back to draft first."
-msgstr ""
-"El efectivo %s está reemplazado por un depósito o una comisión del vendedor."
-" Primero ese comprobante debe volver a borrador."
-
-#. module: collection
 #: model:ir.model.fields,field_description:collection.field_collection_sheet__cash_banked
 msgid "Cash Banked"
 msgstr "Efectivo depositado"
@@ -748,6 +720,18 @@ msgid "Cash Deposit"
 msgstr "Depósito en efectivo"
 
 #. module: collection
+#. odoo-python
+#: code:addons/collection/models/collection_sheet.py:0
+msgid ""
+"Cash can only be declared while the collection sheet is submitted.\n"
+"\n"
+"If the sheet is still open, use the Seller Close button first. If it is past that step, use Reset to Open."
+msgstr ""
+"El efectivo solo puede declararse mientras la planilla de cobranza está rendida.\n"
+"\n"
+"Si la planilla sigue abierta, use primero el botón Cierre del vendedor. Si ya pasó esa etapa, use Restablecer a Abierta."
+
+#. module: collection
 #: model:ir.model.fields,help:collection.field_collection_sheet_close_wizard__cash_to_administration
 msgid "Cash collected minus every deposit and the commission kept."
 msgstr "Efectivo cobrado menos todos los depósitos y la comisión retenida."
@@ -765,12 +749,6 @@ msgid ""
 msgstr ""
 "Efectivo de este comprobante que actualmente reemplaza un depósito o una "
 "comisión del vendedor aprobados."
-
-#. module: collection
-#. odoo-python
-#: code:addons/collection/models/collection_receipt_value.py:0
-msgid "Cash replacement currencies must agree."
-msgstr "Las monedas del reemplazo de efectivo deben coincidir."
 
 #. module: collection
 #: model:ir.model.fields,help:collection.field_collection_sheet_close_wizard__commission_withheld
@@ -793,11 +771,13 @@ msgstr "Efectivo a administración"
 #. odoo-python
 #: code:addons/collection/models/collection_sheet_report.py:0
 msgid ""
-"Cash to Administration is computed from the sheet vouchers and the "
-"commission withheld; it cannot be written."
+"Cash to Administration cannot be edited because it is computed from the vouchers and the commission withheld.\n"
+"\n"
+"Correct those values instead."
 msgstr ""
-"El efectivo a administración se calcula a partir de los comprobantes de la "
-"planilla y la comisión retenida; no se puede escribir."
+"El Efectivo a administración no puede editarse porque se calcula a partir de los comprobantes y la comisión retenida.\n"
+"\n"
+"Corrija esos valores."
 
 #. module: collection
 #: model:ir.model,name:collection.model_discuss_channel_member
@@ -843,35 +823,32 @@ msgstr "Tipo de cheque"
 #. module: collection
 #. odoo-python
 #: code:addons/collection/models/collection_voucher.py:0
-msgid "Check issue date cannot be after the check payment date."
+msgid ""
+"Check and e-check vouchers need a check number to detect duplicates.\n"
+"\n"
+"Complete the Check Number field."
 msgstr ""
-"La fecha de emisión del cheque no puede ser posterior a su fecha de pago."
+"Los comprobantes de cheque y e-cheque necesitan un número de cheque para detectar duplicados.\n"
+"\n"
+"Complete el campo Nro. de cheque."
 
 #. module: collection
 #. odoo-python
 #: code:addons/collection/models/collection_voucher.py:0
-msgid "Check issue date cannot be in the future."
-msgstr "La fecha de emisión del cheque no puede ser futura."
-
-#. module: collection
-#. odoo-python
-#: code:addons/collection/models/collection_voucher.py:0
-msgid "Check number %(number)s is already registered on voucher %(name)s."
+msgid ""
+"Check number %(number)s is already registered on voucher %(name)s.\n"
+"\n"
+"Correct the number, or delete this voucher if it was loaded twice."
 msgstr ""
-"El cheque número %(number)s ya está registrado en el comprobante %(name)s."
+"El cheque número %(number)s ya está registrado en el comprobante %(name)s.\n"
+"\n"
+"Corrija el número o elimine este comprobante si se cargó dos veces."
 
 #. module: collection
 #. odoo-python
 #: code:addons/collection/models/collection_voucher.py:0
 msgid "Check number %(number)s is duplicated within this request."
 msgstr "El cheque número %(number)s está duplicado en esta solicitud."
-
-#. module: collection
-#. odoo-python
-#: code:addons/collection/models/collection_voucher.py:0
-msgid "Check number is required for check and echeck vouchers."
-msgstr ""
-"El número de cheque es obligatorio para comprobantes de cheque y echeq."
 
 #. module: collection
 #: model:ir.model.constraint,message:collection.constraint_collection_voucher_check_number_uniq_idx
@@ -918,59 +895,6 @@ msgstr "El cierre marcó los recibos de esta planilla como cargados en el ERP."
 #: model_terms:ir.ui.view,arch_db:collection.view_collection_receipt_search
 msgid "Closed"
 msgstr "Cerrada"
-
-#. module: collection
-#. odoo-python
-#: code:addons/collection/models/collection_sheet.py:0
-#: code:addons/collection/models/collection_voucher.py:0
-msgid "Closed collection sheets cannot change membership. Reopen first."
-msgstr ""
-"Las planillas de cobranza cerradas no pueden cambiar su composición. Primero"
-" reabrí la planilla."
-
-#. module: collection
-#. odoo-python
-#: code:addons/collection/models/collection_sheet_report.py:0
-msgid "Closed collection sheets cannot change the reconciliation inputs."
-msgstr ""
-"Las planillas de cobranza cerradas no pueden cambiar los datos de "
-"conciliación."
-
-#. module: collection
-#. odoo-python
-#: code:addons/collection/models/collection_allocation_line.py:0
-msgid "Closed or cancelled collection sheets cannot change allocation lines."
-msgstr ""
-"Las planillas de cobranza cerradas o canceladas no pueden cambiar las líneas"
-" de asignación."
-
-#. module: collection
-#. odoo-python
-#: code:addons/collection/models/collection_allocation.py:0
-msgid ""
-"Closed or cancelled collection sheets cannot change allocation membership."
-msgstr ""
-"Las planillas de cobranza cerradas o canceladas no pueden cambiar la "
-"composición de las asignaciones."
-
-#. module: collection
-#. odoo-python
-#: code:addons/collection/models/collection_receipt_value.py:0
-msgid ""
-"Closed or cancelled collection sheets cannot change collection receipt "
-"values."
-msgstr ""
-"Las planillas de cobranza cerradas o canceladas no pueden cambiar los "
-"valores de los recibos de cobranza."
-
-#. module: collection
-#. odoo-python
-#: code:addons/collection/models/collection_receipt.py:0
-msgid ""
-"Closed or cancelled collection sheets cannot change collection receipts."
-msgstr ""
-"Las planillas de cobranza cerradas o canceladas no pueden cambiar los "
-"recibos de cobranza."
 
 #. module: collection
 #: model_terms:ir.ui.view,arch_db:collection.report_collection_sheet_document
@@ -1100,18 +1024,6 @@ msgid "Collection receipts issued by the ERP"
 msgstr "Recibos de cobranza emitidos por el ERP"
 
 #. module: collection
-#. odoo-python
-#: code:addons/collection/models/collection_sheet_report.py:0
-msgid "Collection sheet report does not support mixed currencies."
-msgstr "El reporte de la planilla de cobranza no admite monedas mixtas."
-
-#. module: collection
-#. odoo-python
-#: code:addons/collection/models/collection_sheet.py:0
-msgid "Collection sheets can only be created in Open."
-msgstr "Las planillas de cobranza solo pueden crearse en estado Abierta."
-
-#. module: collection
 #: model:ir.ui.menu,name:collection.menu_collection_root
 #: model:res.groups.privilege,name:collection.privilege_collection
 #: model_terms:ir.ui.view,arch_db:collection.res_config_settings_view_form
@@ -1169,11 +1081,6 @@ msgstr "Comisión a pagar al vendedor"
 #: model:ir.model.fields,field_description:collection.field_collection_sheet__commission_withheld
 msgid "Commission Withheld"
 msgstr "Comisión retenida"
-
-#. module: collection
-#: model:ir.model.constraint,message:collection.constraint_collection_connector_seller_binding_commission_percent_range
-msgid "Commission percent must be between 0 and 100."
-msgstr "El porcentaje de comisión debe estar entre 0 y 100."
 
 #. module: collection
 #: model:ir.model.fields.selection,name:collection.selection__collection_voucher__check_type__common
@@ -1290,23 +1197,6 @@ msgid "Confirm"
 msgstr "Confirmar"
 
 #. module: collection
-#. odoo-python
-#: code:addons/collection/models/collection_sheet.py:0
-msgid "Confirm requires Declare Cash when the sheet has collected cash."
-msgstr ""
-"Confirmar requiere Declarar Efectivo cuando la planilla tiene efectivo "
-"cobrado."
-
-#. module: collection
-#. odoo-python
-#: code:addons/collection/models/collection_sheet.py:0
-msgid ""
-"Confirm requires every member voucher to be validated by collections: %s"
-msgstr ""
-"Para confirmar, todos los comprobantes de la planilla deben estar validados "
-"por Cobranzas: %s"
-
-#. module: collection
 #: model_terms:ir.ui.view,arch_db:collection.view_collection_sheet_form
 msgid "Confirm that every receipt of this sheet was entered in the ERP."
 msgstr ""
@@ -1320,26 +1210,6 @@ msgstr "Confirmada"
 
 #. module: collection
 #. odoo-python
-#: code:addons/collection/models/collection_allocation.py:0
-msgid "Confirmed allocations cannot be deleted."
-msgstr "Las asignaciones confirmadas no se pueden eliminar."
-
-#. module: collection
-#. odoo-python
-#: code:addons/collection/models/collection_allocation.py:0
-msgid "Confirmed allocations cannot change membership."
-msgstr "Las asignaciones confirmadas no pueden cambiar su composición."
-
-#. module: collection
-#. odoo-python
-#: code:addons/collection/models/collection_allocation.py:0
-msgid "Confirmed allocations must belong to a closed collection sheet."
-msgstr ""
-"Las asignaciones confirmadas deben pertenecer a una planilla de cobranza "
-"cerrada."
-
-#. module: collection
-#. odoo-python
 #: code:addons/collection/models/collection_connector.py:0
 msgid "Connection Test Successful!"
 msgstr "Prueba de conexión exitosa."
@@ -1350,12 +1220,6 @@ msgstr "Prueba de conexión exitosa."
 #: model_terms:ir.ui.view,arch_db:collection.view_collection_connector_form
 msgid "Connector"
 msgstr "Conector"
-
-#. module: collection
-#. odoo-python
-#: code:addons/collection/models/res_company.py:0
-msgid "Connector seller is missing an external id."
-msgstr "Al vendedor del conector le falta un id externo."
 
 #. module: collection
 #: model:ir.actions.act_window,name:collection.action_collection_connector
@@ -1373,12 +1237,6 @@ msgstr "Contacto"
 #: model:ir.model.fields,field_description:collection.field_collection_allocation__content_hash
 msgid "Content Hash"
 msgstr "Hash del contenido"
-
-#. module: collection
-#. odoo-javascript
-#: code:addons/collection/static/src/document_review/document_review_helpers.esm.js:0
-msgid "Could not complete the review action."
-msgstr "No se pudo completar la acción de revisión."
 
 #. module: collection
 #: model:ir.actions.server,name:collection.action_create_collection_sheet
@@ -1596,12 +1454,6 @@ msgid "Desde"
 msgstr ""
 
 #. module: collection
-#. odoo-python
-#: code:addons/collection/models/collection_voucher.py:0
-msgid "Designated proof attachment was not found."
-msgstr "No se encontró el archivo adjunto de comprobante designado."
-
-#. module: collection
 #: model:ir.model.fields,field_description:collection.field_collection_voucher__to_account_mismatch
 msgid "Destination Account Mismatch"
 msgstr "Cuenta destino no coincide"
@@ -1610,16 +1462,6 @@ msgstr "Cuenta destino no coincide"
 #: model:ir.model.fields,field_description:collection.field_collection_voucher__to_account_bank_id
 msgid "Destination Bank Account"
 msgstr "Cuenta bancaria destino"
-
-#. module: collection
-#. odoo-python
-#: code:addons/collection/models/collection_voucher.py:0
-msgid ""
-"Destination bank account must be one of the company's own registered bank "
-"accounts."
-msgstr ""
-"La cuenta bancaria destino debe ser una de las cuentas bancarias registradas"
-" de la empresa."
 
 #. module: collection
 #: model_terms:ir.ui.view,arch_db:collection.report_collection_sheet_document
@@ -1671,14 +1513,33 @@ msgid "Display Name"
 msgstr "Nombre en pantalla"
 
 #. module: collection
+#. odoo-python
+#: code:addons/collection/models/collection_allocation_line.py:0
+msgid ""
+"Document %(invoice)s cannot take %(applied)s because its invoice balance is %(balance)s.\n"
+"\n"
+"Lower the applied amount to the balance or less."
+msgstr ""
+"No se pueden aplicar %(applied)s al documento %(invoice)s porque su saldo es %(balance)s.\n"
+"\n"
+"Reduzca el importe aplicado hasta el saldo o menos."
+
+#. module: collection
+#. odoo-python
+#: code:addons/collection/models/collection_allocation_line.py:0
+msgid ""
+"Document %(invoice)s has %(applied)s applied across all collection sheets, more than its available invoice balance of %(balance)s.\n"
+"\n"
+"Lower the applied amount here, or on the other sheets that pay this document."
+msgstr ""
+"El documento %(invoice)s tiene %(applied)s aplicados entre todas las planillas de cobranza, más que su saldo disponible de %(balance)s.\n"
+"\n"
+"Reduzca el importe aplicado aquí o en las otras planillas que pagan este documento."
+
+#. module: collection
 #: model:ir.model.fields,field_description:collection.field_collection_voucher__document_id
 msgid "Document ID"
 msgstr "ID del documento"
-
-#. module: collection
-#: model:ir.model.constraint,message:collection.constraint_collection_voucher_document_id_uniq
-msgid "Document ID must be unique!"
-msgstr "¡El ID del documento debe ser único!"
 
 #. module: collection
 #: model:ir.model.fields,field_description:collection.field_collection_allocation_debt_candidate__document_kind
@@ -1703,20 +1564,43 @@ msgid "Document Review Enabled"
 msgstr "Revisión de Documentos habilitada"
 
 #. module: collection
+#. odoo-javascript
 #. odoo-python
 #: code:addons/collection/models/collection_voucher.py:0
-msgid "Document Review is not enabled."
-msgstr "La Revisión de Documentos no está habilitada."
+#: code:addons/collection/static/src/document_review/document_review_action.esm.js:0
+msgid ""
+"Document Review could not find the collection sheet.\n"
+"\n"
+"Open the sheet and use its Document Review button."
+msgstr ""
+"La Revisión de Documentos no encontró la planilla de cobranza.\n"
+"\n"
+"Abra la planilla y use su botón Revisión de Documentos."
 
 #. module: collection
 #. odoo-python
 #: code:addons/collection/models/collection_sheet.py:0
 #: code:addons/collection/models/collection_voucher.py:0
 msgid ""
-"Document Review is only available on open or submitted collection sheets."
+"Document Review is only available while the collection sheet is open or submitted.\n"
+"\n"
+"To review its vouchers again, use the Reset to Open button on the sheet."
 msgstr ""
-"La Revisión de Documentos solo está disponible en planillas de cobranza "
-"abiertas o rendidas."
+"La Revisión de Documentos solo está disponible mientras la planilla de cobranza está abierta o rendida.\n"
+"\n"
+"Para volver a revisar sus comprobantes, use el botón Restablecer a Abierta en la planilla."
+
+#. module: collection
+#. odoo-python
+#: code:addons/collection/models/collection_voucher.py:0
+msgid ""
+"Document Review is turned off for this company.\n"
+"\n"
+"A Collections Manager can enable it in Collection Settings."
+msgstr ""
+"La Revisión de Documentos está desactivada para esta empresa.\n"
+"\n"
+"Un administrador de Cobranzas puede habilitarla en Configuración de Cobranzas."
 
 #. module: collection
 #: model:ir.model.fields,field_description:collection.field_collection_voucher__document_type
@@ -1724,17 +1608,6 @@ msgstr ""
 #: model_terms:ir.ui.view,arch_db:collection.view_collection_voucher_search
 msgid "Document Type"
 msgstr "Tipo de documento"
-
-#. module: collection
-#: model:ir.model.constraint,message:collection.constraint_collection_document_type_code_uniq
-msgid "Document type code must be unique."
-msgstr "El código del tipo de documento debe ser único."
-
-#. module: collection
-#. odoo-python
-#: code:addons/collection/models/res_company.py:0
-msgid "Document type is not allowed for this company."
-msgstr "El tipo de documento no está permitido para esta empresa."
 
 #. module: collection
 #: model_terms:ir.ui.view,arch_db:collection.res_config_settings_view_form
@@ -1774,16 +1647,6 @@ msgid "Draft"
 msgstr "Borrador"
 
 #. module: collection
-#. odoo-python
-#: code:addons/collection/models/collection_allocation.py:0
-msgid ""
-"Draft allocations must belong to an open, submitted, proposal, or cancelled "
-"collection sheet."
-msgstr ""
-"Las asignaciones en borrador deben pertenecer a una planilla de cobranza "
-"abierta, rendida, en propuesta o cancelada."
-
-#. module: collection
 #: model:ir.model.fields,field_description:collection.field_collection_allocation_debt_candidate__due_date
 #: model:ir.model.fields,field_description:collection.field_collection_allocation_line__due_date
 msgid "Due Date"
@@ -1801,12 +1664,6 @@ msgstr "No se permite un document_id duplicado en la misma llamada."
 msgid "Duplicate document_id in the same receipt values is not allowed."
 msgstr ""
 "No se permite un document_id duplicado en los mismos valores del recibo."
-
-#. module: collection
-#. odoo-python
-#: code:addons/collection/models/res_company.py:0
-msgid "Duplicate external seller id in the connector source."
-msgstr "Id de vendedor externo duplicado en la fuente del conector."
 
 #. module: collection
 #. odoo-python
@@ -1833,12 +1690,6 @@ msgstr ""
 
 #. module: collection
 #. odoo-python
-#: code:addons/collection/models/res_company.py:0
-msgid "Duplicate seller phone in the connector source."
-msgstr "Teléfono de vendedor duplicado en la fuente del conector."
-
-#. module: collection
-#. odoo-python
 #: code:addons/collection/tools/collection_allocation.py:0
 msgid "Duplicate split for the same payment and document kind."
 msgstr "División duplicada para el mismo pago y clase de documento."
@@ -1857,35 +1708,6 @@ msgid ""
 msgstr ""
 "Cada aplicación requiere un external_document_id no vacío (índice "
 "%(index)s)."
-
-#. module: collection
-#. odoo-python
-#: code:addons/collection/wizard/collection_sheet_close_wizard.py:0
-msgid "Each deposit needs an amount greater than zero."
-msgstr "Cada depósito necesita un monto mayor que cero."
-
-#. module: collection
-#. odoo-python
-#: code:addons/collection/wizard/collection_sheet_close_wizard.py:0
-msgid "Each deposit needs its date."
-msgstr "Cada depósito necesita su fecha."
-
-#. module: collection
-#. odoo-python
-#: code:addons/collection/wizard/collection_sheet_close_wizard.py:0
-msgid "Each deposit needs its slip number."
-msgstr "Cada depósito necesita el número de boleta."
-
-#. module: collection
-#. odoo-python
-#: code:addons/collection/wizard/collection_sheet_close_wizard.py:0
-msgid "Each deposit needs the file of its deposit slip."
-msgstr "Cada depósito necesita el archivo de su boleta de depósito."
-
-#. module: collection
-#: model:ir.model.constraint,message:collection.constraint_collection_allocation_line_allocation_invoice_uniq
-msgid "Each external invoice can appear only once per allocation."
-msgstr "Cada factura externa puede aparecer solo una vez por asignación."
 
 #. module: collection
 #. odoo-python
@@ -1913,11 +1735,6 @@ msgstr ""
 msgid "Each receipt value requires a non-empty document_id (index %(index)s)."
 msgstr ""
 "Cada valor del recibo requiere un document_id no vacío (índice %(index)s)."
-
-#. module: collection
-#: model:ir.model.constraint,message:collection.constraint_collection_receipt_value_receipt_voucher_uniq
-msgid "Each voucher can appear only once per receipt."
-msgstr "Cada comprobante puede aparecer solo una vez por recibo."
 
 #. module: collection
 #. odoo-python
@@ -1962,13 +1779,6 @@ msgstr "Habilitar la Revisión de Documentos para esta empresa"
 #: model_terms:ir.ui.view,arch_db:collection.res_config_settings_view_form
 msgid "Enabled Sellers"
 msgstr "Vendedores habilitados"
-
-#. module: collection
-#. odoo-python
-#: code:addons/collection/wizard/collection_company_settings.py:0
-msgid "Enabled sellers must be internal users of this company."
-msgstr ""
-"Los vendedores habilitados deben ser usuarios internos de esta empresa."
 
 #. module: collection
 #: model:ir.model.fields,field_description:collection.field_collection_sheet__erp_entered_date
@@ -2029,19 +1839,9 @@ msgid "External Seller"
 msgstr "Vendedor externo"
 
 #. module: collection
-#: model:ir.model.constraint,message:collection.constraint_collection_connector_customer_binding_connector_external_uniq
-msgid "External customer id must be unique per connector."
-msgstr "El id de cliente externo debe ser único por conector."
-
-#. module: collection
 #: model:ir.model.constraint,message:collection.constraint_collection_receipt_external_receipt_id_uniq
 msgid "External receipt id must be unique."
 msgstr "El id de recibo externo debe ser único."
-
-#. module: collection
-#: model:ir.model.constraint,message:collection.constraint_collection_connector_seller_binding_connector_external_uniq
-msgid "External seller id must be unique per connector."
-msgstr "El id de vendedor externo debe ser único por conector."
 
 #. module: collection
 #: model_terms:ir.ui.view,arch_db:collection.report_collection_sheet_document
@@ -2357,13 +2157,6 @@ msgid "Issued"
 msgstr "Emitido"
 
 #. module: collection
-#. odoo-python
-#: code:addons/collection/models/collection_receipt.py:0
-#: code:addons/collection/models/collection_receipt_value.py:0
-msgid "Issued collection receipts cannot be modified."
-msgstr "Los recibos de cobranza emitidos no se pueden modificar."
-
-#. module: collection
 #: model_terms:ir.ui.view,arch_db:collection.view_collection_sheet_form
 msgid ""
 "It still pays customer receipts, so the seller hands it in\n"
@@ -2487,12 +2280,6 @@ msgid "Monto"
 msgstr ""
 
 #. module: collection
-#. odoo-python
-#: code:addons/collection/models/res_company.py:0
-msgid "Multiple Odoo users share the same seller phone."
-msgstr "Varios usuarios de Odoo comparten el mismo teléfono de vendedor."
-
-#. module: collection
 #: model:ir.model.fields,field_description:collection.field_collection_allocation__my_activity_date_deadline
 #: model:ir.model.fields,field_description:collection.field_collection_sheet__my_activity_date_deadline
 #: model:ir.model.fields,field_description:collection.field_collection_voucher__my_activity_date_deadline
@@ -2544,12 +2331,6 @@ msgstr "Resumen de la siguiente actividad"
 #: model:ir.model.fields,field_description:collection.field_collection_voucher__activity_type_id
 msgid "Next Activity Type"
 msgstr "Siguiente tipo de actividad"
-
-#. module: collection
-#. odoo-python
-#: code:addons/collection/models/res_company.py:0
-msgid "No active collection connector is configured."
-msgstr "No hay ningún conector de cobranzas activo configurado."
 
 #. module: collection
 #. odoo-javascript
@@ -2700,24 +2481,6 @@ msgid "OCR Voucher Number"
 msgstr "Número de comprobante según OCR"
 
 #. module: collection
-#. odoo-python
-#: code:addons/collection/models/collection_voucher.py:0
-msgid "OCR and seller-confirmed fields cannot be modified after create."
-msgstr ""
-"Los campos de OCR y los confirmados por el vendedor no se pueden modificar "
-"después de la creación."
-
-#. module: collection
-#: model:ir.model.constraint,message:collection.constraint_collection_connector_customer_binding_connector_partner_uniq
-msgid "Odoo partner must be unique per connector."
-msgstr "El contacto de Odoo debe ser único por conector."
-
-#. module: collection
-#: model:ir.model.constraint,message:collection.constraint_collection_connector_seller_binding_connector_user_uniq
-msgid "Odoo seller must be unique per connector."
-msgstr "El vendedor de Odoo debe ser único por conector."
-
-#. module: collection
 #: model:ir.model.fields,help:collection.field_collection_voucher__to_account_bank_id
 msgid ""
 "One of the company's own registered bank accounts. Optional; does not "
@@ -2729,6 +2492,54 @@ msgstr ""
 
 #. module: collection
 #. odoo-python
+#: code:addons/collection/wizard/collection_sheet_close_wizard.py:0
+msgid ""
+"One of the deposits has no amount.\n"
+"\n"
+"Enter an amount greater than zero, or delete the line."
+msgstr ""
+"Uno de los depósitos no tiene importe.\n"
+"\n"
+"Ingrese un importe mayor que cero o elimine la línea."
+
+#. module: collection
+#. odoo-python
+#: code:addons/collection/wizard/collection_sheet_close_wizard.py:0
+msgid ""
+"One of the deposits has no date.\n"
+"\n"
+"Enter the date printed on the deposit slip."
+msgstr ""
+"Uno de los depósitos no tiene fecha.\n"
+"\n"
+"Ingrese la fecha impresa en la boleta de depósito."
+
+#. module: collection
+#. odoo-python
+#: code:addons/collection/wizard/collection_sheet_close_wizard.py:0
+msgid ""
+"One of the deposits has no deposit slip, which is needed to review it.\n"
+"\n"
+"Attach a photo or a PDF of the slip."
+msgstr ""
+"Uno de los depósitos no tiene su boleta, que se necesita para revisarlo.\n"
+"\n"
+"Adjunte una foto o un PDF de la boleta."
+
+#. module: collection
+#. odoo-python
+#: code:addons/collection/wizard/collection_sheet_close_wizard.py:0
+msgid ""
+"One of the deposits has no slip number.\n"
+"\n"
+"Enter the number printed on the deposit slip."
+msgstr ""
+"Uno de los depósitos no tiene número de boleta.\n"
+"\n"
+"Ingrese el número impreso en la boleta de depósito."
+
+#. module: collection
+#. odoo-python
 #: code:addons/collection/tools/collection_allocation.py:0
 msgid "One or more payment documents were not found."
 msgstr "No se encontraron uno o más documentos de pago."
@@ -2737,54 +2548,86 @@ msgstr "No se encontraron uno o más documentos de pago."
 #. odoo-python
 #: code:addons/collection/models/collection_connector.py:0
 #: code:addons/collection/wizard/collection_company_settings.py:0
-msgid "Only Collections Managers can configure collections."
+msgid ""
+"Only Collections Managers can change the collection settings.\n"
+"\n"
+"Ask a Collections Manager to make the change."
 msgstr ""
-"Solo los administradores de Cobranzas pueden configurar las cobranzas."
-
-#. module: collection
-#. odoo-python
-#: code:addons/collection/models/collection_sheet.py:0
-msgid "Only Collections Managers can mark sheets as entered in the ERP."
-msgstr ""
-"Solo los administradores de Cobranzas pueden marcar planillas como cargadas "
-"en el ERP."
-
-#. module: collection
-#. odoo-python
-#: code:addons/collection/models/collection_sheet.py:0
-msgid "Only Collections Managers can reinstate collection sheets."
-msgstr ""
-"Solo los administradores de Cobranzas pueden restablecer planillas de "
-"cobranza."
-
-#. module: collection
-#. odoo-python
-#: code:addons/collection/models/collection_voucher.py:0
-msgid "Only Collections Users can remove vouchers from a sheet."
-msgstr ""
-"Solo los Usuarios de Cobranzas pueden quitar comprobantes de una planilla."
+"Solo los administradores de Cobranzas pueden cambiar la configuración de Cobranzas.\n"
+"\n"
+"Solicite el cambio a un administrador de Cobranzas."
 
 #. module: collection
 #. odoo-python
 #: code:addons/collection/models/collection_sheet.py:0
 msgid ""
-"Only Collections Users can review documents or work on collection sheets."
+"Only Collections Managers can mark sheets as entered in the ERP.\n"
+"\n"
+"Ask a Collections Manager to do it."
 msgstr ""
-"Solo los usuarios de Cobranzas pueden revisar documentos o trabajar en "
-"planillas de cobranza."
+"Solo los administradores de Cobranzas pueden marcar planillas como cargadas en el ERP.\n"
+"\n"
+"Solicítelo a un administrador de Cobranzas."
+
+#. module: collection
+#. odoo-python
+#: code:addons/collection/models/collection_sheet.py:0
+msgid ""
+"Only Collections Managers can reinstate collection sheets.\n"
+"\n"
+"Ask a Collections Manager to do it."
+msgstr ""
+"Solo los administradores de Cobranzas pueden restablecer planillas de cobranza.\n"
+"\n"
+"Solicítelo a un administrador de Cobranzas."
 
 #. module: collection
 #. odoo-python
 #: code:addons/collection/models/collection_voucher.py:0
-msgid "Only Collections Users can review documents."
-msgstr "Solo los usuarios de Cobranzas pueden revisar documentos."
+msgid ""
+"Only Collections Users can remove vouchers from a sheet.\n"
+"\n"
+"Ask a Collections User to do it."
+msgstr ""
+"Solo los usuarios de Cobranzas pueden quitar comprobantes de una planilla.\n"
+"\n"
+"Solicítelo a un usuario de Cobranzas."
+
+#. module: collection
+#. odoo-python
+#: code:addons/collection/models/collection_sheet.py:0
+msgid ""
+"Only Collections Users can review documents or work on collection sheets.\n"
+"\n"
+"Ask an administrator to give you the Collections User role."
+msgstr ""
+"Solo los usuarios de Cobranzas pueden revisar documentos o trabajar en planillas de cobranza.\n"
+"\n"
+"Solicite a un administrador el rol Usuario de Cobranzas."
 
 #. module: collection
 #. odoo-python
 #: code:addons/collection/models/collection_voucher.py:0
-msgid "Only Collections Users can send vouchers back to draft."
+msgid ""
+"Only Collections Users can review documents.\n"
+"\n"
+"Ask an administrator to give you the Collections User role."
 msgstr ""
-"Solo los Usuarios de Cobranzas pueden devolver comprobantes a borrador."
+"Solo los usuarios de Cobranzas pueden revisar documentos.\n"
+"\n"
+"Solicite a un administrador el rol Usuario de Cobranzas."
+
+#. module: collection
+#. odoo-python
+#: code:addons/collection/models/collection_voucher.py:0
+msgid ""
+"Only Collections Users can send vouchers back to draft.\n"
+"\n"
+"Ask a Collections User to do it."
+msgstr ""
+"Solo los usuarios de Cobranzas pueden devolver comprobantes a borrador.\n"
+"\n"
+"Solicítelo a un usuario de Cobranzas."
 
 #. module: collection
 #. odoo-python
@@ -2797,14 +2640,38 @@ msgstr ""
 #. module: collection
 #. odoo-python
 #: code:addons/collection/models/collection_sheet.py:0
-msgid "Only cancelled sheets can be reinstated."
-msgstr "Solo las planillas canceladas pueden restablecerse."
+msgid ""
+"Only cancelled sheets can be reinstated.\n"
+"\n"
+"To correct a sheet in another state, use the Reset to Open button."
+msgstr ""
+"Solo las planillas canceladas pueden restablecerse.\n"
+"\n"
+"Para corregir una planilla en otro estado, use el botón Restablecer a Abierta."
 
 #. module: collection
 #. odoo-python
 #: code:addons/collection/models/collection_sheet.py:0
-msgid "Only closed sheets can be marked as entered in the ERP."
-msgstr "Solo las planillas cerradas pueden marcarse como cargadas en el ERP."
+msgid ""
+"Only closed sheets can be marked as entered in the ERP, because until then their receipts can still change.\n"
+"\n"
+"Close the sheet first."
+msgstr ""
+"Solo las planillas cerradas pueden marcarse como cargadas en el ERP, porque hasta entonces sus recibos pueden cambiar.\n"
+"\n"
+"Primero cierre la planilla."
+
+#. module: collection
+#. odoo-python
+#: code:addons/collection/models/collection_sheet.py:0
+msgid ""
+"Only collection sheets in Proposal can be closed.\n"
+"\n"
+"If the sheet is submitted, use the Confirm button first."
+msgstr ""
+"Solo las planillas de cobranza en Propuesta pueden cerrarse.\n"
+"\n"
+"Si la planilla está rendida, use primero el botón Confirmar."
 
 #. module: collection
 #. odoo-python
@@ -2815,72 +2682,74 @@ msgstr "Solo las asignaciones en borrador pueden modificarse."
 #. module: collection
 #. odoo-python
 #: code:addons/collection/models/collection_voucher.py:0
-msgid "Only draft vouchers can be validated by seller."
+msgid ""
+"Only draft vouchers can be deleted.\n"
+"\n"
+"Use the Back to Draft button on the voucher first."
 msgstr ""
-"Solo los comprobantes en borrador pueden ser validados por el vendedor."
-
-#. module: collection
-#: model:ir.model.constraint,message:collection.constraint_collection_allocation_sheet_partner_uniq
-msgid "Only one allocation is allowed per customer per sheet."
-msgstr "Solo se permite una asignación por cliente por planilla."
-
-#. module: collection
-#: model:ir.model.constraint,message:collection.constraint_collection_receipt_allocation_kind_uniq
-msgid "Only one receipt is allowed per document kind on an allocation."
-msgstr "Solo se permite un recibo por clase de documento en una asignación."
+"Solo los comprobantes en borrador pueden eliminarse.\n"
+"\n"
+"Primero use el botón Volver a borrador en el comprobante."
 
 #. module: collection
 #. odoo-python
-#: code:addons/collection/models/collection_sheet.py:0
-msgid "Only open collection sheets can be closed by the seller."
+#: code:addons/collection/models/collection_voucher.py:0
+msgid ""
+"Only draft vouchers can be validated by the seller, and some of these are already validated.\n"
+"\n"
+"Leave them out of the selection."
 msgstr ""
-"Solo las planillas de cobranza abiertas pueden ser cerradas por el vendedor."
-
-#. module: collection
-#. odoo-python
-#: code:addons/collection/models/collection_sheet.py:0
-msgid "Only open collection sheets can be deleted."
-msgstr "Solo las planillas de cobranza abiertas pueden eliminarse."
-
-#. module: collection
-#. odoo-python
-#: code:addons/collection/models/collection_sheet.py:0
-msgid "Only proposal sheets can be closed."
-msgstr "Solo las planillas en propuesta pueden cerrarse."
-
-#. module: collection
-#. odoo-python
-#: code:addons/collection/models/collection_sheet.py:0
-msgid "Only submitted collection sheets can declare cash."
-msgstr "Solo las planillas de cobranza rendidas pueden declarar efectivo."
-
-#. module: collection
-#. odoo-python
-#: code:addons/collection/models/collection_sheet.py:0
-msgid "Only submitted sheets can be confirmed."
-msgstr "Solo las planillas rendidas pueden confirmarse."
+"Solo los comprobantes en borrador pueden ser validados por el vendedor, y algunos de estos ya están validados.\n"
+"\n"
+"Déjelos fuera de la selección."
 
 #. module: collection
 #. odoo-python
 #: code:addons/collection/models/collection_sheet.py:0
 msgid ""
-"Only submitted, proposal, closed, or cancelled sheets can be reset to open."
+"Only open collection sheets can be deleted.\n"
+"\n"
+"Use the Reset to Open button before deleting this sheet, or cancel it to keep its history."
 msgstr ""
-"Solo las planillas rendidas, en propuesta, cerradas o canceladas pueden "
-"restablecerse a Abierta."
+"Solo las planillas de cobranza abiertas pueden eliminarse.\n"
+"\n"
+"Use el botón Restablecer a Abierta antes de eliminar esta planilla, o cancélela para conservar su historial."
 
 #. module: collection
 #. odoo-python
 #: code:addons/collection/models/collection_sheet.py:0
-msgid "Only submitted, proposal, or closed sheets can be cancelled."
+msgid ""
+"Only submitted collection sheets can be confirmed.\n"
+"\n"
+"If the sheet is still open, use the Seller Close button first."
 msgstr ""
-"Solo las planillas rendidas, en propuesta o cerradas pueden cancelarse."
+"Solo las planillas de cobranza rendidas pueden confirmarse.\n"
+"\n"
+"Si la planilla sigue abierta, use primero el botón Cierre del vendedor."
+
+#. module: collection
+#. odoo-python
+#: code:addons/collection/models/collection_sheet.py:0
+msgid ""
+"Only submitted, proposal or closed sheets can be cancelled.\n"
+"\n"
+"An open sheet can be deleted instead."
+msgstr ""
+"Solo las planillas rendidas, en propuesta o cerradas pueden cancelarse.\n"
+"\n"
+"Una planilla abierta puede eliminarse."
 
 #. module: collection
 #. odoo-python
 #: code:addons/collection/models/collection_voucher.py:0
-msgid "Only validated vouchers can go back to draft."
-msgstr "Solo los comprobantes validados pueden volver a borrador."
+msgid ""
+"Only validated vouchers can go back to draft, and some of these are already in draft.\n"
+"\n"
+"Leave them out of the selection."
+msgstr ""
+"Solo los comprobantes validados pueden volver a borrador, y algunos de estos ya están en borrador.\n"
+"\n"
+"Déjelos fuera de la selección."
 
 #. module: collection
 #: model:ir.model.fields.selection,name:collection.selection__collection_sheet__state__open
@@ -3143,13 +3012,6 @@ msgid "Quotation"
 msgstr "Presupuesto"
 
 #. module: collection
-#: model:ir.model.fields,field_description:collection.field_collection_allocation__rating_ids
-#: model:ir.model.fields,field_description:collection.field_collection_sheet__rating_ids
-#: model:ir.model.fields,field_description:collection.field_collection_voucher__rating_ids
-msgid "Ratings"
-msgstr "Calificaciones"
-
-#. module: collection
 #: model_terms:ir.ui.view,arch_db:collection.view_collection_voucher_form
 msgid "Raw OCR"
 msgstr "OCR crudo"
@@ -3175,15 +3037,6 @@ msgstr "Aplicación del recibo en el índice %(index)s"
 #: code:addons/collection/tools/collection_allocation.py:0
 msgid "Receipt application at index %(index)s must be an object."
 msgstr "La aplicación del recibo en el índice %(index)s debe ser un objeto."
-
-#. module: collection
-#. odoo-python
-#: code:addons/collection/models/collection_allocation_line.py:0
-msgid ""
-"Receipt applications cannot exceed funded values (%(allocation)s, %(kind)s)."
-msgstr ""
-"Las aplicaciones del recibo no pueden superar sus valores (%(allocation)s, "
-"%(kind)s)."
 
 #. module: collection
 #. odoo-python
@@ -3220,21 +3073,10 @@ msgstr ""
 
 #. module: collection
 #. odoo-python
-#: code:addons/collection/models/collection_receipt.py:0
-msgid "Receipt state can only be changed via Close or Cancel."
-msgstr "El estado del recibo solo puede cambiarse mediante Cerrar o Cancelar."
-
-#. module: collection
-#. odoo-python
 #: code:addons/collection/tools/collection_allocation.py:0
 msgid "Receipt value amount must be greater than zero (index %(index)s)."
 msgstr ""
 "El importe del valor del recibo debe ser mayor que cero (índice %(index)s)."
-
-#. module: collection
-#: model:ir.model.constraint,message:collection.constraint_collection_receipt_value_amount_positive
-msgid "Receipt value amount must be greater than zero."
-msgstr "El importe del valor del recibo debe ser mayor que cero."
 
 #. module: collection
 #. odoo-python
@@ -3260,29 +3102,11 @@ msgstr ""
 
 #. module: collection
 #. odoo-python
-#: code:addons/collection/models/collection_receipt_value.py:0
-#: code:addons/collection/models/collection_voucher.py:0
-msgid "Receipt values for a voucher cannot exceed the voucher amount."
-msgstr ""
-"Los valores del recibo de un comprobante no pueden superar el importe del "
-"comprobante."
-
-#. module: collection
-#. odoo-python
 #: code:addons/collection/tools/collection_allocation.py:0
 msgid "Receipt values must equal each payment's seller_confirmed amount."
 msgstr ""
 "Los valores del recibo deben ser iguales al importe seller_confirmed de cada"
 " pago."
-
-#. module: collection
-#. odoo-python
-#: code:addons/collection/models/collection_receipt_value.py:0
-#: code:addons/collection/models/collection_voucher.py:0
-msgid "Receipt values must use vouchers from the same collection sheet."
-msgstr ""
-"Los valores del recibo deben usar comprobantes de la misma planilla de "
-"cobranza."
 
 #. module: collection
 #: model:ir.model.fields,field_description:collection.field_collection_allocation__receipt_ids
@@ -3373,14 +3197,6 @@ msgid "Replaced Amount"
 msgstr "Importe reemplazado"
 
 #. module: collection
-#. odoo-python
-#: code:addons/collection/models/collection_voucher.py:0
-msgid "Replaced cash can only be changed by the cash replacement flow."
-msgstr ""
-"El efectivo reemplazado solo puede cambiarse mediante el flujo de reemplazo "
-"de efectivo."
-
-#. module: collection
 #: model:ir.model.fields,field_description:collection.field_collection_voucher__replacing_amount
 msgid "Replacing Amount"
 msgstr "Importe que reemplaza"
@@ -3455,10 +3271,13 @@ msgstr "Clase de retención"
 #. odoo-python
 #: code:addons/collection/models/collection_voucher.py:0
 msgid ""
-"Retention certificate %(number)s is already registered on voucher %(name)s."
+"Retention certificate %(number)s is already registered on voucher %(name)s.\n"
+"\n"
+"Correct the number, or delete this voucher if it was loaded twice."
 msgstr ""
-"El certificado de retención %(number)s ya está registrado en el comprobante "
-"%(name)s."
+"El certificado de retención %(number)s ya está registrado en el comprobante %(name)s.\n"
+"\n"
+"Corrija el número o elimine este comprobante si se cargó dos veces."
 
 #. module: collection
 #. odoo-python
@@ -3544,21 +3363,9 @@ msgstr "Buscar comprobantes de pago"
 
 #. module: collection
 #. odoo-python
-#: code:addons/collection/wizard/collection_company_settings.py:0
-msgid "Select a collection connector first."
-msgstr "Seleccione primero un conector de cobranzas."
-
-#. module: collection
-#. odoo-python
 #: code:addons/collection/models/collection_voucher.py:0
 msgid "Select at least one payment voucher."
 msgstr "Seleccione al menos un comprobante de pago."
-
-#. module: collection
-#. odoo-python
-#: code:addons/collection/models/collection_voucher.py:0
-msgid "Selected vouchers must not already belong to a sheet."
-msgstr "Los comprobantes seleccionados no deben pertenecer ya a una planilla."
 
 #. module: collection
 #: model:ir.model.fields,field_description:collection.field_collection_allocation__seller_id
@@ -3566,6 +3373,44 @@ msgstr "Los comprobantes seleccionados no deben pertenecer ya a una planilla."
 #: model:ir.model.fields,field_description:collection.field_collection_voucher__seller_id
 msgid "Seller"
 msgstr "Vendedor"
+
+#. module: collection
+#. odoo-python
+#: code:addons/collection/models/res_company.py:0
+msgid ""
+"Seller %(seller)s came from the connector without an id, so nothing was imported.\n"
+"\n"
+"Complete its code in the connected system and import again."
+msgstr ""
+"El vendedor %(seller)s llegó del conector sin id, por lo que no se importó nada.\n"
+"\n"
+"Complete su código en el sistema conectado e importe nuevamente."
+
+#. module: collection
+#. odoo-python
+#: code:addons/collection/models/res_company.py:0
+msgid ""
+"Seller %(seller)s cannot be matched because several Odoo users have the same phone, so nothing was imported:\n"
+"%(users)s\n"
+"\n"
+"Leave that phone on a single user and import again."
+msgstr ""
+"El vendedor %(seller)s no puede identificarse porque varios usuarios de Odoo tienen el mismo teléfono, por lo que no se importó nada:\n"
+"%(users)s\n"
+"\n"
+"Deje ese teléfono en un solo usuario e importe nuevamente."
+
+#. module: collection
+#. odoo-python
+#: code:addons/collection/models/res_company.py:0
+msgid ""
+"Seller %(seller)s is linked to a user without access to this company, so nothing was imported.\n"
+"\n"
+"An administrator must give that user access to the company, or link the seller to another user."
+msgstr ""
+"El vendedor %(seller)s está vinculado a un usuario sin acceso a esta empresa, por lo que no se importó nada.\n"
+"\n"
+"Un administrador debe darle acceso a la empresa o vincular el vendedor a otro usuario."
 
 #. module: collection
 #: model:ir.model.fields,field_description:collection.field_collection_voucher__seller_amount
@@ -3627,20 +3472,6 @@ msgstr "Declaración de efectivo del cierre del vendedor"
 #: model:ir.model,name:collection.model_collection_sheet_close_wizard_deposit
 msgid "Seller Close Deposit"
 msgstr "Depósito del cierre del vendedor"
-
-#. module: collection
-#. odoo-python
-#: code:addons/collection/models/collection_sheet.py:0
-msgid "Seller Close and Reinstate cannot run on mixed sheet states."
-msgstr ""
-"Cierre del vendedor y Restablecer no pueden ejecutarse sobre planillas en "
-"estados mixtos."
-
-#. module: collection
-#. odoo-python
-#: code:addons/collection/models/collection_sheet.py:0
-msgid "Seller Close cannot include draft vouchers: %s"
-msgstr "Cierre del vendedor no puede incluir comprobantes en borrador: %s"
 
 #. module: collection
 #: model:collection.document.type,name:collection.document_type_seller_commission
@@ -3709,12 +3540,6 @@ msgid "Seller commission %(name)s minted for %(amount)s."
 msgstr "Se generó la comisión del vendedor %(name)s por %(amount)s."
 
 #. module: collection
-#. odoo-python
-#: code:addons/collection/models/collection_voucher.py:0
-msgid "Seller commission exceeds replaceable cash."
-msgstr "La comisión del vendedor supera el efectivo reemplazable."
-
-#. module: collection
 #: model:ir.model.fields,help:collection.field_collection_sheet__commission_owed
 msgid "Seller commission minus the commission kept from cash."
 msgstr "Comisión del vendedor menos la comisión retenida del efectivo."
@@ -3728,30 +3553,6 @@ msgstr ""
 
 #. module: collection
 #. odoo-python
-#: code:addons/collection/models/res_company.py:0
-msgid "Seller commission percent is invalid."
-msgstr "El porcentaje de comisión del vendedor no es válido."
-
-#. module: collection
-#: model:ir.model.constraint,message:collection.constraint_collection_sheet_commission_percent_range
-msgid "Seller commission percent must be between 0 and 100."
-msgstr "El porcentaje de comisión del vendedor debe estar entre 0 y 100."
-
-#. module: collection
-#. odoo-python
-#: code:addons/collection/models/collection_voucher.py:0
-msgid "Seller commissions cannot use a customer identification."
-msgstr ""
-"Las comisiones del vendedor no pueden usar una identificación de cliente."
-
-#. module: collection
-#. odoo-python
-#: code:addons/collection/models/collection_voucher.py:0
-msgid "Seller commissions cannot use a customer partner."
-msgstr "Las comisiones del vendedor no pueden usar un contacto de cliente."
-
-#. module: collection
-#. odoo-python
 #: code:addons/collection/wizard/collection_sheet_close_wizard.py:0
 msgid ""
 "Seller deposits and the commission kept exceed the cash collected by "
@@ -3761,38 +3562,33 @@ msgstr ""
 "cobrado en %(amount)s."
 
 #. module: collection
-#. odoo-python
-#: code:addons/collection/models/collection_voucher.py:0
-msgid "Seller deposits cannot use a customer identification."
-msgstr ""
-"Los depósitos de vendedor no pueden usar una identificación de cliente."
-
-#. module: collection
-#. odoo-python
-#: code:addons/collection/models/collection_voucher.py:0
-msgid "Seller deposits cannot use a customer partner."
-msgstr "Los depósitos de vendedor no pueden usar un contacto de cliente."
+#: model_terms:ir.ui.view,arch_db:collection.view_collection_company_settings_form
+msgid "Sellers"
+msgstr "Vendedores"
 
 #. module: collection
 #. odoo-python
 #: code:addons/collection/models/res_company.py:0
-msgid "Seller is not enabled for this company."
-msgstr "El vendedor no está habilitado para esta empresa."
+msgid ""
+"Sellers %(first)s and %(second)s have the same phone, so nothing was imported.\n"
+"\n"
+"Give each one its own phone in the connected system and import again."
+msgstr ""
+"Los vendedores %(first)s y %(second)s tienen el mismo teléfono, por lo que no se importó nada.\n"
+"\n"
+"Asigne a cada uno su propio teléfono en el sistema conectado e importe nuevamente."
 
 #. module: collection
 #. odoo-python
-#: code:addons/collection/models/collection_sheet_report.py:0
+#: code:addons/collection/models/res_company.py:0
 msgid ""
-"Seller-declared commission withheld can only be changed on a submitted "
-"collection sheet."
+"Sellers %(first)s and %(second)s of the connector match the same Odoo user, %(user)s, so nothing was imported.\n"
+"\n"
+"Check the phone of each seller and the user each one is linked to."
 msgstr ""
-"La comisión retenida declarada por el vendedor solo puede cambiarse en una "
-"planilla de cobranza rendida."
-
-#. module: collection
-#: model_terms:ir.ui.view,arch_db:collection.view_collection_company_settings_form
-msgid "Sellers"
-msgstr "Vendedores"
+"Los vendedores %(first)s y %(second)s del conector coinciden con el mismo usuario de Odoo, %(user)s, por lo que no se importó nada.\n"
+"\n"
+"Verifique el teléfono de cada vendedor y el usuario al que está vinculado cada uno."
 
 #. module: collection
 #: model_terms:ir.ui.view,arch_db:collection.res_config_settings_view_form
@@ -3836,19 +3632,45 @@ msgid "Sheet reset to Open."
 msgstr "Planilla restablecida a Abierta."
 
 #. module: collection
-#. odoo-python
-#: code:addons/collection/models/collection_sheet.py:0
-msgid ""
-"Sheet state can only be changed via Seller Close, Confirm, Close, Cancel, or"
-" Reinstate."
-msgstr ""
-"El estado de la planilla solo puede cambiarse mediante Cierre del vendedor, "
-"Confirmar, Cerrar, Cancelar o Restablecer."
-
-#. module: collection
 #: model:ir.model.fields,field_description:collection.field_collection_sheet_close_wizard_deposit__voucher_number
 msgid "Slip Number"
 msgstr "Número de boleta"
+
+#. module: collection
+#. odoo-python
+#: code:addons/collection/models/collection_voucher.py:0
+msgid ""
+"Some of the selected vouchers are already on a collection sheet.\n"
+"\n"
+"Select only vouchers without a sheet."
+msgstr ""
+"Algunos de los comprobantes seleccionados ya están en una planilla de cobranza.\n"
+"\n"
+"Seleccione solo comprobantes sin planilla."
+
+#. module: collection
+#. odoo-python
+#: code:addons/collection/models/collection_voucher.py:0
+msgid ""
+"Some of the selected vouchers have no seller, so a sheet cannot be created.\n"
+"\n"
+"Set the seller on those vouchers first."
+msgstr ""
+"Algunos de los comprobantes seleccionados no tienen vendedor, por lo que no se puede crear la planilla.\n"
+"\n"
+"Primero asigne el vendedor a esos comprobantes."
+
+#. module: collection
+#. odoo-python
+#: code:addons/collection/models/collection_sheet.py:0
+msgid ""
+"Some of these sheets are already open, so they cannot be reset to open.\n"
+"\n"
+"Leave the open sheets out of the selection."
+msgstr ""
+"Algunas de estas planillas ya están abiertas, por lo que no pueden restablecerse a Abierta.\n"
+"\n"
+"Deje las planillas abiertas fuera de la selección."
 
 #. module: collection
 #: model:ir.model.fields,field_description:collection.field_collection_allocation__state
@@ -3933,11 +3755,13 @@ msgstr "Probar conexión"
 #. odoo-python
 #: code:addons/collection/models/collection_sheet.py:0
 msgid ""
-"The Entered in the ERP mark can only be changed with its Mark and Unmark "
-"actions."
+"The Entered in the ERP mark cannot be edited directly.\n"
+"\n"
+"Use the Mark as Entered in the ERP or Unmark Entered in the ERP buttons."
 msgstr ""
-"La marca Cargada en el ERP solo puede cambiarse con sus acciones Marcar y "
-"Desmarcar."
+"La marca Cargada en el ERP no puede editarse directamente.\n"
+"\n"
+"Use los botones Marcar como cargada en el ERP o Desmarcar cargada en el ERP."
 
 #. module: collection
 #. odoo-python
@@ -3952,6 +3776,149 @@ msgstr "La última solicitud del agente que escribió esta asignación."
 
 #. module: collection
 #. odoo-python
+#: code:addons/collection/models/collection_allocation.py:0
+#: code:addons/collection/models/collection_voucher.py:0
+msgid ""
+"The allocation and its vouchers are on different collection sheets.\n"
+"\n"
+"Move the voucher to the allocation's sheet, or remove it from the allocation."
+msgstr ""
+"La asignación y sus comprobantes están en planillas de cobranza distintas.\n"
+"\n"
+"Mueva el comprobante a la planilla de la asignación o quítelo de la asignación."
+
+#. module: collection
+#. odoo-python
+#: code:addons/collection/models/collection_allocation.py:0
+msgid ""
+"The allocation has vouchers of another company.\n"
+"\n"
+"Remove those vouchers from the allocation."
+msgstr ""
+"La asignación tiene comprobantes de otra empresa.\n"
+"\n"
+"Quite esos comprobantes de la asignación."
+
+#. module: collection
+#. odoo-python
+#: code:addons/collection/models/collection_allocation.py:0
+msgid ""
+"The allocation has vouchers of another customer.\n"
+"\n"
+"Remove those vouchers from the allocation, or correct their customer."
+msgstr ""
+"La asignación tiene comprobantes de otro cliente.\n"
+"\n"
+"Quite esos comprobantes de la asignación o corrija su cliente."
+
+#. module: collection
+#. odoo-python
+#: code:addons/collection/models/collection_allocation.py:0
+msgid ""
+"The allocation state cannot be changed by hand because it follows its collection sheet.\n"
+"\n"
+"Close, cancel or reopen the sheet instead."
+msgstr ""
+"El estado de la asignación no puede cambiarse a mano porque sigue al de su planilla de cobranza.\n"
+"\n"
+"Cierre, cancele o reabra la planilla."
+
+#. module: collection
+#. odoo-python
+#: code:addons/collection/models/collection_allocation.py:0
+msgid ""
+"The allocations of a closed or cancelled collection sheet cannot be changed.\n"
+"\n"
+"Use the Reset to Open button on the sheet first."
+msgstr ""
+"Las asignaciones de una planilla de cobranza cerrada o cancelada no pueden cambiarse.\n"
+"\n"
+"Primero use el botón Restablecer a Abierta en la planilla."
+
+#. module: collection
+#: model:ir.model.constraint,message:collection.constraint_collection_receipt_value_amount_positive
+msgid ""
+"The amount of each voucher on a receipt must be greater than zero.\n"
+"\n"
+"Enter an amount, or remove the voucher from the receipt."
+msgstr ""
+"El importe de cada comprobante en un recibo debe ser mayor que cero.\n"
+"\n"
+"Ingrese un importe o quite el comprobante del recibo."
+
+#. module: collection
+#. odoo-python
+#: code:addons/collection/models/collection_voucher.py:0
+msgid ""
+"The amount of voucher %s cannot be raised because the extra money would go to an issued collection receipt.\n"
+"\n"
+"Issued receipts are final."
+msgstr ""
+"El importe del comprobante %s no puede aumentarse porque el dinero adicional iría a un recibo de cobranza emitido.\n"
+"\n"
+"Los recibos emitidos son definitivos."
+
+#. module: collection
+#: model:ir.model.constraint,message:collection.constraint_collection_allocation_line_amount_applied_positive
+msgid ""
+"The applied amount cannot be negative.\n"
+"\n"
+"Enter zero to apply nothing to the document."
+msgstr ""
+"El importe aplicado no puede ser negativo.\n"
+"\n"
+"Ingrese cero para no aplicar nada al documento."
+
+#. module: collection
+#. odoo-python
+#: code:addons/collection/models/collection_allocation_line.py:0
+msgid ""
+"The applied debts of a closed or cancelled collection sheet cannot be changed.\n"
+"\n"
+"Use the Reset to Open button on the sheet first."
+msgstr ""
+"Las deudas aplicadas de una planilla de cobranza cerrada o cancelada no pueden cambiarse.\n"
+"\n"
+"Primero use el botón Restablecer a Abierta en la planilla."
+
+#. module: collection
+#. odoo-python
+#: code:addons/collection/models/collection_receipt_value.py:0
+msgid ""
+"The cash cannot be replaced because the vouchers and the receipt use different currencies.\n"
+"\n"
+"Use the same currency on the cash, the seller deposit or commission, and the receipt."
+msgstr ""
+"El efectivo no puede reemplazarse porque los comprobantes y el recibo usan monedas distintas.\n"
+"\n"
+"Use la misma moneda en el efectivo, en el depósito o la comisión del vendedor y en el recibo."
+
+#. module: collection
+#. odoo-python
+#: code:addons/collection/models/collection_voucher.py:0
+msgid ""
+"The check issue date is after its payment date.\n"
+"\n"
+"Correct one of the two dates."
+msgstr ""
+"La fecha de emisión del cheque es posterior a su fecha de pago.\n"
+"\n"
+"Corrija una de las dos fechas."
+
+#. module: collection
+#. odoo-python
+#: code:addons/collection/models/collection_voucher.py:0
+msgid ""
+"The check issue date is in the future.\n"
+"\n"
+"Enter today's date or an earlier one."
+msgstr ""
+"La fecha de emisión del cheque es futura.\n"
+"\n"
+"Ingrese la fecha de hoy o una anterior."
+
+#. module: collection
+#. odoo-python
 #: code:addons/collection/models/collection_connector.py:0
 msgid "The collection connector is configured."
 msgstr "El conector de cobranzas está configurado."
@@ -3959,8 +3926,14 @@ msgstr "El conector de cobranzas está configurado."
 #. module: collection
 #. odoo-python
 #: code:addons/collection/models/collection_connector.py:0
-msgid "The collection connector is not configured."
-msgstr "El conector de cobranzas no está configurado."
+msgid ""
+"The collection connector is not set up yet.\n"
+"\n"
+"Choose its type and complete its connection data in the collection settings."
+msgstr ""
+"El conector de cobranzas todavía no está configurado.\n"
+"\n"
+"Elija su tipo y complete los datos de conexión en la configuración de Cobranzas."
 
 #. module: collection
 #. odoo-python
@@ -3975,14 +3948,94 @@ msgid "The collection sheet report is not installed."
 msgstr "El reporte de la planilla de cobranza no está instalado."
 
 #. module: collection
+#: model:ir.model.constraint,message:collection.constraint_collection_connector_seller_binding_commission_percent_range
+msgid "The commission must be a percentage between 0 and 100."
+msgstr "La comisión debe ser un porcentaje entre 0 y 100."
+
+#. module: collection
+#. odoo-python
+#: code:addons/collection/models/res_company.py:0
+msgid ""
+"The commission of seller %(seller)s is not a percentage between 0 and 100, so nothing was imported.\n"
+"\n"
+"Correct it in the connected system and import again."
+msgstr ""
+"La comisión del vendedor %(seller)s no es un porcentaje entre 0 y 100, por lo que no se importó nada.\n"
+"\n"
+"Corríjala en el sistema conectado e importe nuevamente."
+
+#. module: collection
+#. odoo-python
+#: code:addons/collection/models/collection_sheet_report.py:0
+msgid ""
+"The commission percentage of a closed or cancelled collection sheet cannot be changed.\n"
+"\n"
+"Use the Reset to Open button on the sheet first."
+msgstr ""
+"El porcentaje de comisión de una planilla de cobranza cerrada o cancelada no puede cambiarse.\n"
+"\n"
+"Primero use el botón Restablecer a Abierta en la planilla."
+
+#. module: collection
+#. odoo-python
+#: code:addons/collection/models/collection_sheet_report.py:0
+msgid ""
+"The commission withheld can only be changed on a submitted collection sheet.\n"
+"\n"
+"If the sheet is past that step, use the Reset to Open button and close it again."
+msgstr ""
+"La comisión retenida solo puede cambiarse en una planilla de cobranza rendida.\n"
+"\n"
+"Si la planilla ya pasó esa etapa, use el botón Restablecer a Abierta y ciérrela de nuevo."
+
+#. module: collection
+#. odoo-python
+#: code:addons/collection/models/collection_sheet.py:0
+#: code:addons/collection/models/collection_sheet_report.py:0
+msgid ""
+"The commission withheld cannot be negative.\n"
+"\n"
+"Enter zero if the seller kept no cash."
+msgstr ""
+"La comisión retenida no puede ser negativa.\n"
+"\n"
+"Ingrese cero si el vendedor no retuvo efectivo."
+
+#. module: collection
 #. odoo-python
 #: code:addons/collection/models/collection_sheet.py:0
 msgid ""
-"The company of a collection sheet with vouchers or allocations cannot be "
-"changed."
+"The commission withheld is higher than the cash the seller still has: %(amount)s (cash collected minus seller deposits).\n"
+"\n"
+"Enter that amount or less."
 msgstr ""
-"No se puede cambiar la empresa de una planilla de cobranza que tiene "
-"comprobantes o asignaciones."
+"La comisión retenida es mayor que el efectivo que todavía tiene el vendedor: %(amount)s (efectivo cobrado menos depósitos del vendedor).\n"
+"\n"
+"Ingrese ese importe o uno menor."
+
+#. module: collection
+#. odoo-python
+#: code:addons/collection/models/collection_sheet.py:0
+msgid ""
+"The commission withheld is higher than the seller commission of %(amount)s.\n"
+"\n"
+"Enter that amount or less."
+msgstr ""
+"La comisión retenida es mayor que la comisión del vendedor de %(amount)s.\n"
+"\n"
+"Ingrese ese importe o uno menor."
+
+#. module: collection
+#. odoo-python
+#: code:addons/collection/models/collection_sheet.py:0
+msgid ""
+"The company of this collection sheet cannot be changed because it already has vouchers or allocations.\n"
+"\n"
+"Create a sheet in the other company instead."
+msgstr ""
+"La empresa de esta planilla de cobranza no puede cambiarse porque ya tiene comprobantes o asignaciones.\n"
+"\n"
+"Cree una planilla en la otra empresa."
 
 #. module: collection
 #: model_terms:ir.ui.view,arch_db:collection.res_config_settings_view_form
@@ -3996,14 +4049,38 @@ msgstr ""
 #. module: collection
 #. odoo-python
 #: code:addons/collection/wizard/collection_company_settings.py:0
-msgid "The connector must belong to this company."
-msgstr "El conector debe pertenecer a esta empresa."
+msgid ""
+"The connector belongs to another company.\n"
+"\n"
+"Choose a connector of this company."
+msgstr ""
+"El conector pertenece a otra empresa.\n"
+"\n"
+"Elija un conector de esta empresa."
 
 #. module: collection
 #. odoo-python
 #: code:addons/collection/models/res_company.py:0
-msgid "The connector returned no sellers. Nothing was changed."
-msgstr "El conector no devolvió vendedores. No se modificó nada."
+msgid ""
+"The connector returned no sellers, so nothing was changed.\n"
+"\n"
+"Check that the connected system has active sellers, then import again."
+msgstr ""
+"El conector no devolvió vendedores, por lo que no se modificó nada.\n"
+"\n"
+"Verifique que el sistema conectado tenga vendedores activos e importe nuevamente."
+
+#. module: collection
+#. odoo-python
+#: code:addons/collection/models/res_company.py:0
+msgid ""
+"The connector returned seller %(seller)s more than once, so nothing was imported.\n"
+"\n"
+"Remove the duplicate in the connected system and import again."
+msgstr ""
+"El conector devolvió más de una vez el vendedor %(seller)s, por lo que no se importó nada.\n"
+"\n"
+"Elimine el duplicado en el sistema conectado e importe nuevamente."
 
 #. module: collection
 #. odoo-python
@@ -4015,17 +4092,182 @@ msgstr "El cliente no coincide con los comprobantes seleccionados."
 #. odoo-python
 #: code:addons/collection/models/collection_voucher.py:0
 msgid ""
-"The designated proof of a voucher on a closed or cancelled collection sheet "
-"cannot change."
+"The customer of voucher %s cannot be changed because it is part of a cash swap.\n"
+"\n"
+"Send the seller deposit or commission back to draft first."
 msgstr ""
-"El respaldo designado de un comprobante de una planilla de cobranza cerrada "
-"o cancelada no puede cambiar."
+"El cliente del comprobante %s no puede cambiarse porque forma parte de un reemplazo de efectivo.\n"
+"\n"
+"Primero devuelva a borrador el depósito o la comisión del vendedor."
 
 #. module: collection
 #. odoo-python
-#: code:addons/collection/models/collection_connector.py:0
-msgid "The requested connector operation is not available."
-msgstr "La operación solicitada del conector no está disponible."
+#: code:addons/collection/models/collection_voucher.py:0
+msgid ""
+"The customer of voucher %s cannot be changed because its money is on an issued collection receipt.\n"
+"\n"
+"Issued receipts are final."
+msgstr ""
+"El cliente del comprobante %s no puede cambiarse porque su dinero está en un recibo de cobranza emitido.\n"
+"\n"
+"Los recibos emitidos son definitivos."
+
+#. module: collection
+#. odoo-python
+#: code:addons/collection/models/collection_voucher.py:0
+msgid ""
+"The customer of voucher %s cannot be changed because its money would go to an issued collection receipt of the new customer.\n"
+"\n"
+"Issued receipts are final."
+msgstr ""
+"El cliente del comprobante %s no puede cambiarse porque su dinero iría a un recibo de cobranza emitido del nuevo cliente.\n"
+"\n"
+"Los recibos emitidos son definitivos."
+
+#. module: collection
+#. odoo-python
+#: code:addons/collection/models/collection_voucher.py:0
+msgid ""
+"The destination account is not one of the company's bank accounts.\n"
+"\n"
+"Choose one of them, or add this one from Bank Accounts in Collection Settings."
+msgstr ""
+"La cuenta de destino no es una de las cuentas bancarias de la empresa.\n"
+"\n"
+"Elija una de ellas o agregue esta desde Cuentas bancarias en Configuración de Cobranzas."
+
+#. module: collection
+#. odoo-python
+#: code:addons/collection/models/collection_voucher.py:0
+msgid ""
+"The file cannot be used as proof because it is not an image or a PDF (detected type: %(mimetype)s).\n"
+"\n"
+"Attach a photo or a PDF instead."
+msgstr ""
+"El archivo no puede usarse como respaldo porque no es una imagen ni un PDF (tipo detectado: %(mimetype)s).\n"
+"\n"
+"Adjunte una foto o un PDF."
+
+#. module: collection
+#. odoo-python
+#: code:addons/collection/models/collection_connector_customer_binding.py:0
+#: code:addons/collection/models/collection_connector_seller_binding.py:0
+msgid ""
+"The link and its connector belong to different companies.\n"
+"\n"
+"Choose a connector of the same company."
+msgstr ""
+"El vínculo y su conector pertenecen a empresas distintas.\n"
+"\n"
+"Elija un conector de la misma empresa."
+
+#. module: collection
+#. odoo-python
+#: code:addons/collection/models/collection_voucher.py:0
+msgid ""
+"The proof cannot be removed because the voucher is validated and its collection sheet is past Submitted.\n"
+"\n"
+"Cancel and reinstate the sheet first."
+msgstr ""
+"El respaldo no puede quitarse porque el comprobante está validado y su planilla de cobranza ya pasó la etapa Rendida.\n"
+"\n"
+"Primero cancele y restablezca la planilla."
+
+#. module: collection
+#. odoo-python
+#: code:addons/collection/models/collection_voucher.py:0
+msgid ""
+"The proof cannot be replaced because the collection sheet is past Submitted and the new file could not be reviewed.\n"
+"\n"
+"Cancel and reinstate the sheet first."
+msgstr ""
+"El respaldo no puede reemplazarse porque la planilla de cobranza ya pasó la etapa Rendida y el nuevo archivo no podría revisarse.\n"
+"\n"
+"Primero cancele y restablezca la planilla."
+
+#. module: collection
+#. odoo-python
+#: code:addons/collection/models/collection_voucher.py:0
+msgid ""
+"The proof file was not found; it may have been deleted.\n"
+"\n"
+"Attach it again."
+msgstr ""
+"No se encontró el archivo de respaldo; es posible que se haya eliminado.\n"
+"\n"
+"Adjúntelo nuevamente."
+
+#. module: collection
+#. odoo-python
+#: code:addons/collection/models/collection_voucher.py:0
+msgid ""
+"The proof of a validated voucher cannot be removed because the validation depends on it.\n"
+"\n"
+"Replace the file instead: the voucher then goes back to Document Review."
+msgstr ""
+"El respaldo de un comprobante validado no puede quitarse porque la validación depende de él.\n"
+"\n"
+"Reemplace el archivo: el comprobante volverá a la Revisión de Documentos."
+
+#. module: collection
+#. odoo-python
+#: code:addons/collection/models/collection_voucher.py:0
+msgid ""
+"The proof of this voucher cannot be changed because its collection sheet is closed or cancelled.\n"
+"\n"
+"Use the Reset to Open button on the sheet first."
+msgstr ""
+"El respaldo de este comprobante no puede cambiarse porque su planilla de cobranza está cerrada o cancelada.\n"
+"\n"
+"Primero use el botón Restablecer a Abierta en la planilla."
+
+#. module: collection
+#. odoo-python
+#: code:addons/collection/models/collection_receipt.py:0
+msgid ""
+"The receipt state cannot be changed by hand because it follows its collection sheet.\n"
+"\n"
+"Close, cancel or reopen the sheet instead."
+msgstr ""
+"El estado del recibo no puede cambiarse a mano porque sigue al de su planilla de cobranza.\n"
+"\n"
+"Cierre, cancele o reabra la planilla."
+
+#. module: collection
+#. odoo-python
+#: code:addons/collection/models/collection_receipt.py:0
+msgid ""
+"The receipts of a closed or cancelled collection sheet cannot be changed.\n"
+"\n"
+"Use the Reset to Open button on the sheet first."
+msgstr ""
+"Los recibos de una planilla de cobranza cerrada o cancelada no pueden cambiarse.\n"
+"\n"
+"Primero use el botón Restablecer a Abierta en la planilla."
+
+#. module: collection
+#. odoo-python
+#: code:addons/collection/models/collection_voucher.py:0
+msgid ""
+"The replaced cash cannot be edited because it is computed when a seller deposit or commission is validated.\n"
+"\n"
+"Correct that deposit or commission instead."
+msgstr ""
+"El efectivo reemplazado no puede editarse porque se calcula al validar un depósito o una comisión del vendedor.\n"
+"\n"
+"Corrija ese depósito o esa comisión."
+
+#. module: collection
+#. odoo-python
+#: code:addons/collection/models/collection_sheet_report.py:0
+msgid ""
+"The report cannot be generated because this sheet has allocations in different currencies.\n"
+"\n"
+"Keep a single currency on each sheet."
+msgstr ""
+"El reporte no puede generarse porque esta planilla tiene asignaciones en monedas distintas.\n"
+"\n"
+"Use una sola moneda en cada planilla."
 
 #. module: collection
 #. odoo-python
@@ -4042,12 +4284,81 @@ msgid "The requested seller is not available."
 msgstr "El vendedor solicitado no está disponible."
 
 #. module: collection
+#. odoo-javascript
+#: code:addons/collection/static/src/document_review/document_review_helpers.esm.js:0
+msgid ""
+"The review could not be saved.\n"
+"\n"
+"Reload the page and try again."
+msgstr ""
+"No se pudo guardar la revisión.\n"
+"\n"
+"Recargue la página e intente nuevamente."
+
+#. module: collection
 #. odoo-python
 #: code:addons/collection/models/collection_sheet.py:0
-msgid "The seller already has an open sheet: %s. Close or delete it first."
+msgid ""
+"The selected sheets are in different states, so they cannot be processed together.\n"
+"\n"
+"Select only open sheets to close them, or only cancelled sheets to reinstate them."
 msgstr ""
-"El vendedor ya tiene una planilla abierta: %s. Primero debe cerrarse o "
-"eliminarse."
+"Las planillas seleccionadas están en estados distintos, por lo que no pueden procesarse juntas.\n"
+"\n"
+"Seleccione solo planillas abiertas para cerrarlas, o solo canceladas para restablecerlas."
+
+#. module: collection
+#. odoo-python
+#: code:addons/collection/models/collection_voucher.py:0
+msgid ""
+"The selected vouchers belong to different companies.\n"
+"\n"
+"Select vouchers of a single company."
+msgstr ""
+"Los comprobantes seleccionados pertenecen a empresas distintas.\n"
+"\n"
+"Seleccione comprobantes de una sola empresa."
+
+#. module: collection
+#. odoo-python
+#: code:addons/collection/models/collection_voucher.py:0
+msgid ""
+"The selected vouchers belong to different sellers, and each sheet is for one seller.\n"
+"\n"
+"Select vouchers of a single seller."
+msgstr ""
+"Los comprobantes seleccionados pertenecen a vendedores distintos, y cada planilla es de un solo vendedor.\n"
+"\n"
+"Seleccione comprobantes de un solo vendedor."
+
+#. module: collection
+#. odoo-python
+#: code:addons/collection/models/collection_sheet.py:0
+msgid ""
+"The seller cannot close this collection sheet because it is no longer open.\n"
+"\n"
+"If it needs changes, use the Reset to Open button first."
+msgstr ""
+"El vendedor no puede cerrar esta planilla de cobranza porque ya no está abierta.\n"
+"\n"
+"Si necesita cambios, use primero el botón Restablecer a Abierta."
+
+#. module: collection
+#. odoo-python
+#: code:addons/collection/models/collection_voucher.py:0
+msgid ""
+"The seller commission is higher than the cash left on the sheet to cover it.\n"
+"\n"
+"Lower the commission withheld, or check the cash vouchers and seller deposits."
+msgstr ""
+"La comisión del vendedor es mayor que el efectivo que queda en la planilla para cubrirla.\n"
+"\n"
+"Reduzca la comisión retenida o verifique los comprobantes de efectivo y los depósitos del vendedor."
+
+#. module: collection
+#: model:ir.model.constraint,message:collection.constraint_collection_sheet_commission_percent_range
+msgid "The seller commission must be a percentage between 0 and 100."
+msgstr "La comisión del vendedor debe ser un porcentaje entre 0 y 100."
 
 #. module: collection
 #. odoo-python
@@ -4058,20 +4369,201 @@ msgstr "No se pudo verificar la identidad del vendedor."
 #. module: collection
 #. odoo-python
 #: code:addons/collection/models/collection_sheet.py:0
-msgid "The sheet seller cannot be changed."
-msgstr "El vendedor de la planilla no puede cambiarse."
+msgid ""
+"The seller of a collection sheet cannot be changed once it is created.\n"
+"\n"
+"Create a sheet for the right seller instead."
+msgstr ""
+"El vendedor de una planilla de cobranza no puede cambiarse una vez creada.\n"
+"\n"
+"Cree una planilla para el vendedor correcto."
 
 #. module: collection
 #. odoo-python
-#: code:addons/collection/models/collection_sheet_report.py:0
-msgid "The withheld commission cannot be negative."
-msgstr "La comisión retenida no puede ser negativa."
+#: code:addons/collection/models/collection_sheet.py:0
+msgid ""
+"The sheet cannot be closed because these vouchers are still in draft:\n"
+"%s\n"
+"\n"
+"Use the Validate by Seller button on each one, or remove them from the sheet."
+msgstr ""
+"La planilla no puede cerrarse porque estos comprobantes siguen en borrador:\n"
+"%s\n"
+"\n"
+"Use el botón Validar por vendedor en cada uno o quítelos de la planilla."
+
+#. module: collection
+#. odoo-python
+#: code:addons/collection/models/collection_sheet.py:0
+msgid ""
+"The sheet cannot be confirmed because its cash was not declared yet.\n"
+"\n"
+"Use the Declare Cash button first."
+msgstr ""
+"La planilla no puede confirmarse porque todavía no se declaró su efectivo.\n"
+"\n"
+"Use primero el botón Declarar Efectivo."
+
+#. module: collection
+#. odoo-python
+#: code:addons/collection/models/collection_sheet.py:0
+msgid ""
+"The sheet cannot be confirmed because these vouchers are not validated yet:\n"
+"%s\n"
+"\n"
+"Approve them in Document Review, or remove them from the sheet. Cash only needs the Validate by Seller button."
+msgstr ""
+"La planilla no puede confirmarse porque estos comprobantes todavía no están validados:\n"
+"%s\n"
+"\n"
+"Apruébelos en la Revisión de Documentos o quítelos de la planilla. El efectivo solo necesita el botón Validar por vendedor."
+
+#. module: collection
+#. odoo-python
+#: code:addons/collection/models/collection_sheet.py:0
+msgid ""
+"The sheet state cannot be changed by hand because each step runs its own checks.\n"
+"\n"
+"Use the buttons on the sheet: Seller Close, Confirm, Close, Cancel, Reinstate or Reset to Open."
+msgstr ""
+"El estado de la planilla no puede cambiarse a mano porque cada paso hace sus propios controles.\n"
+"\n"
+"Use los botones de la planilla: Cierre del vendedor, Confirmar, Cerrar, Cancelar, Restablecer o Restablecer a Abierta."
+
+#. module: collection
+#. odoo-python
+#: code:addons/collection/models/collection_voucher.py:0
+msgid ""
+"The values read by OCR and confirmed by the seller cannot be changed because they are kept as a record.\n"
+"\n"
+"Correct the voucher's own fields instead."
+msgstr ""
+"Los valores leídos por OCR y confirmados por el vendedor no pueden cambiarse porque se conservan como registro.\n"
+"\n"
+"Corrija los campos propios del comprobante."
+
+#. module: collection
+#. odoo-python
+#: code:addons/collection/models/collection_receipt_value.py:0
+msgid ""
+"The voucher amounts on the receipts of a closed or cancelled collection sheet cannot be changed.\n"
+"\n"
+"Use the Reset to Open button on the sheet first."
+msgstr ""
+"Los importes de los comprobantes en los recibos de una planilla de cobranza cerrada o cancelada no pueden cambiarse.\n"
+"\n"
+"Primero use el botón Restablecer a Abierta en la planilla."
+
+#. module: collection
+#. odoo-python
+#: code:addons/collection/models/collection_voucher.py:0
+msgid ""
+"The voucher and its allocation have different customers.\n"
+"\n"
+"Use the same customer on both, or remove the voucher from the allocation."
+msgstr ""
+"El comprobante y su asignación tienen clientes distintos.\n"
+"\n"
+"Use el mismo cliente en ambos o quite el comprobante de la asignación."
+
+#. module: collection
+#. odoo-python
+#: code:addons/collection/models/collection_voucher.py:0
+msgid ""
+"The voucher and its collection sheet have different sellers.\n"
+"\n"
+"Choose a sheet of the voucher's seller, or correct the seller of the voucher."
+msgstr ""
+"El comprobante y su planilla de cobranza tienen vendedores distintos.\n"
+"\n"
+"Elija una planilla del vendedor del comprobante o corrija el vendedor del comprobante."
+
+#. module: collection
+#. odoo-python
+#: code:addons/collection/models/collection_receipt_value.py:0
+#: code:addons/collection/models/collection_voucher.py:0
+msgid ""
+"The voucher and the receipt that uses it are on different collection sheets.\n"
+"\n"
+"Use a voucher of the receipt's sheet, or remove the voucher from the receipt first."
+msgstr ""
+"El comprobante y el recibo que lo usa están en planillas de cobranza distintas.\n"
+"\n"
+"Use un comprobante de la planilla del recibo o quite primero el comprobante del recibo."
+
+#. module: collection
+#. odoo-python
+#: code:addons/collection/models/collection_voucher.py:0
+msgid ""
+"The voucher cannot be removed because its collection sheet is no longer open or submitted.\n"
+"\n"
+"Use the Reset to Open button on the sheet first."
+msgstr ""
+"El comprobante no puede quitarse porque su planilla de cobranza ya no está abierta ni rendida.\n"
+"\n"
+"Primero use el botón Restablecer a Abierta en la planilla."
+
+#. module: collection
+#. odoo-python
+#: code:addons/collection/models/collection_voucher.py:0
+msgid ""
+"The voucher cannot enter or leave an allocation that is already confirmed.\n"
+"\n"
+"Use the Reset to Open button on the sheet first."
+msgstr ""
+"El comprobante no puede entrar ni salir de una asignación ya confirmada.\n"
+"\n"
+"Primero use el botón Restablecer a Abierta en la planilla."
+
+#. module: collection
+#. odoo-python
+#: code:addons/collection/models/collection_voucher.py:0
+msgid ""
+"The voucher cannot go back to draft because its collection sheet is no longer open or submitted.\n"
+"\n"
+"Use the Reset to Open button on the sheet first."
+msgstr ""
+"El comprobante no puede volver a borrador porque su planilla de cobranza ya no está abierta ni rendida.\n"
+"\n"
+"Primero use el botón Restablecer a Abierta en la planilla."
+
+#. module: collection
+#. odoo-python
+#: code:addons/collection/models/collection_voucher.py:0
+msgid ""
+"The voucher date is in the future.\n"
+"\n"
+"Enter today's date or an earlier one."
+msgstr ""
+"La fecha del comprobante es futura.\n"
+"\n"
+"Ingrese la fecha de hoy o una anterior."
 
 #. module: collection
 #. odoo-python
 #: code:addons/collection/wizard/collection_sheet_close_wizard.py:0
-msgid "There is no cash left to deposit."
-msgstr "No queda efectivo para depositar."
+msgid ""
+"There is no cash left to deposit: the deposits and the commission withheld already cover all the cash.\n"
+"\n"
+"Lower one of them if the seller still has cash to hand in."
+msgstr ""
+"No queda efectivo para depositar: los depósitos y la comisión retenida ya cubren todo el efectivo.\n"
+"\n"
+"Reduzca alguno de ellos si el vendedor todavía tiene efectivo para rendir."
+
+#. module: collection
+#. odoo-python
+#: code:addons/collection/models/collection_sheet.py:0
+msgid ""
+"These allocations apply more money than their vouchers collected:\n"
+"%s\n"
+"\n"
+"Lower the applied amounts, or add the missing vouchers."
+msgstr ""
+"Estas asignaciones aplican más dinero del que cobraron sus comprobantes:\n"
+"%s\n"
+"\n"
+"Reduzca los importes aplicados o agregue los comprobantes que faltan."
 
 #. module: collection
 #. odoo-python
@@ -4087,15 +4579,179 @@ msgstr ""
 
 #. module: collection
 #. odoo-python
+#: code:addons/collection/wizard/collection_company_settings.py:0
+msgid ""
+"These users cannot be sellers because they are not internal users of this company:\n"
+"%s\n"
+"\n"
+"Remove them from the list, or ask an administrator to fix their access."
+msgstr ""
+"Estos usuarios no pueden ser vendedores porque no son usuarios internos de esta empresa:\n"
+"%s\n"
+"\n"
+"Quítelos de la lista o solicite a un administrador que corrija su acceso."
+
+#. module: collection
+#. odoo-python
+#: code:addons/collection/models/collection_voucher.py:0
+msgid ""
+"These vouchers are not on a collection sheet, so they cannot be removed from one:\n"
+"%s\n"
+"\n"
+"Leave them out of the selection."
+msgstr ""
+"Estos comprobantes no están en una planilla de cobranza, por lo que no pueden quitarse:\n"
+"%s\n"
+"\n"
+"Déjelos fuera de la selección."
+
+#. module: collection
+#. odoo-python
+#: code:addons/collection/models/collection_voucher.py:0
+msgid ""
+"These vouchers must stay on their collection sheet because they are part of a cash swap:\n"
+"%s\n"
+"\n"
+"Send the seller deposit or commission back to draft first."
+msgstr ""
+"Estos comprobantes deben permanecer en su planilla de cobranza porque forman parte de un reemplazo de efectivo:\n"
+"%s\n"
+"\n"
+"Primero devuelva a borrador el depósito o la comisión del vendedor."
+
+#. module: collection
+#. odoo-python
 #: code:addons/collection/models/collection_allocation.py:0
-msgid "This action requires a saved collection allocation."
-msgstr "Esta acción requiere una asignación de cobranza guardada."
+msgid ""
+"This action needs a saved collection allocation.\n"
+"\n"
+"Save the changes and try again."
+msgstr ""
+"Esta acción necesita que la asignación esté guardada.\n"
+"\n"
+"Guarde los cambios e intente nuevamente."
 
 #. module: collection
 #. odoo-python
 #: code:addons/collection/models/collection_sheet.py:0
-msgid "This action requires a saved collection sheet."
-msgstr "Esta acción requiere una planilla de cobranza guardada."
+msgid ""
+"This action needs a saved collection sheet.\n"
+"\n"
+"Save the changes and try again."
+msgstr ""
+"Esta acción necesita que la planilla esté guardada.\n"
+"\n"
+"Guarde los cambios e intente nuevamente."
+
+#. module: collection
+#: model:ir.model.constraint,message:collection.constraint_collection_receipt_allocation_kind_uniq
+msgid ""
+"This allocation already has a receipt of this kind.\n"
+"\n"
+"Use the existing receipt instead of creating another one."
+msgstr ""
+"Esta asignación ya tiene un recibo de este tipo.\n"
+"\n"
+"Use el recibo existente en lugar de crear otro."
+
+#. module: collection
+#. odoo-python
+#: code:addons/collection/models/collection_allocation.py:0
+msgid ""
+"This allocation cannot be changed because it was confirmed when its collection sheet was closed.\n"
+"\n"
+"Use the Reset to Open button on the sheet first."
+msgstr ""
+"Esta asignación no puede cambiarse porque se confirmó al cerrar su planilla de cobranza.\n"
+"\n"
+"Primero use el botón Restablecer a Abierta en la planilla."
+
+#. module: collection
+#. odoo-python
+#: code:addons/collection/models/collection_allocation.py:0
+msgid ""
+"This allocation cannot be deleted because it has issued collection receipts.\n"
+"\n"
+"Issued receipts are final, so the allocation must stay."
+msgstr ""
+"Esta asignación no puede eliminarse porque tiene recibos de cobranza emitidos.\n"
+"\n"
+"Los recibos emitidos son definitivos, por lo que la asignación debe conservarse."
+
+#. module: collection
+#. odoo-python
+#: code:addons/collection/models/collection_allocation.py:0
+msgid ""
+"This allocation cannot be deleted because it was confirmed when its collection sheet was closed.\n"
+"\n"
+"Use the Reset to Open button on the sheet first."
+msgstr ""
+"Esta asignación no puede eliminarse porque se confirmó al cerrar su planilla de cobranza.\n"
+"\n"
+"Primero use el botón Restablecer a Abierta en la planilla."
+
+#. module: collection
+#. odoo-python
+#: code:addons/collection/models/collection_allocation.py:0
+msgid ""
+"This allocation cannot be deleted because its collection sheet is no longer open or submitted.\n"
+"\n"
+"Use the Reset to Open button on the sheet first."
+msgstr ""
+"Esta asignación no puede eliminarse porque su planilla de cobranza ya no está abierta ni rendida.\n"
+"\n"
+"Primero use el botón Restablecer a Abierta en la planilla."
+
+#. module: collection
+#. odoo-python
+#: code:addons/collection/models/collection_voucher.py:0
+msgid ""
+"This cash cannot go back to draft because it is replaced by a seller deposit or commission:\n"
+"%s\n"
+"\n"
+"Send that deposit or commission back to draft first."
+msgstr ""
+"Este efectivo no puede volver a borrador porque está reemplazado por un depósito o una comisión del vendedor:\n"
+"%s\n"
+"\n"
+"Primero devuelva a borrador ese depósito o esa comisión."
+
+#. module: collection
+#. odoo-python
+#: code:addons/collection/models/collection_receipt.py:0
+#: code:addons/collection/models/collection_receipt_value.py:0
+msgid ""
+"This collection receipt cannot be changed because it was already issued.\n"
+"\n"
+"Issued receipts are final."
+msgstr ""
+"Este recibo de cobranza no puede cambiarse porque ya fue emitido.\n"
+"\n"
+"Los recibos emitidos son definitivos."
+
+#. module: collection
+#. odoo-python
+#: code:addons/collection/models/res_company.py:0
+msgid ""
+"This company has no active collection connector.\n"
+"\n"
+"Choose one in Collection Settings."
+msgstr ""
+"Esta empresa no tiene un conector de cobranzas activo.\n"
+"\n"
+"Elija uno en Configuración de Cobranzas."
+
+#. module: collection
+#. odoo-python
+#: code:addons/collection/wizard/collection_company_settings.py:0
+msgid ""
+"This company has no collection connector selected.\n"
+"\n"
+"Choose one and try again."
+msgstr ""
+"Esta empresa no tiene un conector de cobranzas seleccionado.\n"
+"\n"
+"Elija uno e intente nuevamente."
 
 #. module: collection
 #. odoo-python
@@ -4105,15 +4761,110 @@ msgstr "Esta empresa requiere que se elija una planilla de cobranza en Odoo."
 
 #. module: collection
 #. odoo-python
-#: code:addons/collection/models/collection_sheet.py:0
-msgid "This seller already has an open collection sheet."
-msgstr "Este vendedor ya tiene una planilla de cobranza abierta."
+#: code:addons/collection/models/collection_connector.py:0
+msgid ""
+"This connector does not support that operation.\n"
+"\n"
+"Check the connector type in the collection settings."
+msgstr ""
+"Este conector no admite esa operación.\n"
+"\n"
+"Verifique el tipo de conector en la configuración de Cobranzas."
+
+#. module: collection
+#: model:ir.model.constraint,message:collection.constraint_collection_connector_customer_binding_connector_partner_uniq
+msgid ""
+"This contact is already linked to another external customer in this connector.\n"
+"\n"
+"Choose another contact, or edit the existing link."
+msgstr ""
+"Este contacto ya está vinculado a otro cliente externo en este conector.\n"
+"\n"
+"Elija otro contacto o modifique el vínculo existente."
+
+#. module: collection
+#: model:ir.model.constraint,message:collection.constraint_collection_allocation_sheet_partner_uniq
+msgid ""
+"This customer already has an allocation on this collection sheet.\n"
+"\n"
+"Open that allocation and add the vouchers or debts there."
+msgstr ""
+"Este cliente ya tiene una asignación en esta planilla de cobranza.\n"
+"\n"
+"Abra esa asignación y agregue allí los comprobantes o las deudas."
+
+#. module: collection
+#: model:ir.model.constraint,message:collection.constraint_collection_allocation_line_allocation_invoice_uniq
+msgid ""
+"This document is already on the allocation.\n"
+"\n"
+"Change the applied amount on its existing line instead of adding it again."
+msgstr ""
+"Este documento ya está en la asignación.\n"
+"\n"
+"Cambie el importe aplicado en su línea actual en lugar de agregarlo otra vez."
+
+#. module: collection
+#. odoo-python
+#: code:addons/collection/models/res_company.py:0
+msgid ""
+"This document type is not allowed for this company.\n"
+"\n"
+"Choose another type, or ask a Collections Manager to allow it in Collection Settings."
+msgstr ""
+"Este tipo de documento no está permitido para esta empresa.\n"
+"\n"
+"Elija otro tipo o solicite a un administrador de Cobranzas que lo permita en Configuración de Cobranzas."
+
+#. module: collection
+#: model:ir.model.constraint,message:collection.constraint_collection_connector_customer_binding_connector_external_uniq
+msgid ""
+"This external customer is already linked to a contact in this connector.\n"
+"\n"
+"Edit the existing link instead of creating another one."
+msgstr ""
+"Este cliente externo ya está vinculado a un contacto en este conector.\n"
+"\n"
+"Modifique el vínculo existente en lugar de crear otro."
+
+#. module: collection
+#: model:ir.model.constraint,message:collection.constraint_collection_connector_seller_binding_connector_external_uniq
+msgid ""
+"This external seller is already linked to a user in this connector.\n"
+"\n"
+"Edit the existing link instead of creating another one."
+msgstr ""
+"Este vendedor externo ya está vinculado a un usuario en este conector.\n"
+"\n"
+"Modifique el vínculo existente en lugar de crear otro."
 
 #. module: collection
 #. odoo-python
 #: code:addons/collection/models/collection_sheet.py:0
+msgid ""
+"This seller already has an open collection sheet: %s.\n"
+"\n"
+"Use that sheet, or close it before creating a new one."
+msgstr ""
+"Este vendedor ya tiene una planilla de cobranza abierta: %s.\n"
+"\n"
+"Use esa planilla o ciérrela antes de crear una nueva."
+
+#. module: collection
+#. odoo-python
+#: code:addons/collection/models/collection_sheet.py:0
+msgid ""
+"This seller has more than one open collection sheet, so the right one cannot be chosen.\n"
+"\n"
+"Close or delete the extra sheets and try again."
+msgstr ""
+"Este vendedor tiene más de una planilla de cobranza abierta, por lo que no se puede elegir la correcta.\n"
+"\n"
+"Cierre o elimine las planillas sobrantes e intente nuevamente."
+
+#. module: collection
+#. odoo-python
 #: code:addons/collection/tools/allocation_lookup.py:0
-#: code:addons/collection/tools/collection_cash_declare.py:0
 #: code:addons/collection/tools/collection_seller_deposit.py:0
 #: code:addons/collection/tools/collection_sheet_close.py:0
 #: code:addons/collection/tools/collection_sheet_summary.py:0
@@ -4136,15 +4887,39 @@ msgstr "Este vendedor no tiene esa planilla de cobranza."
 
 #. module: collection
 #. odoo-python
+#: code:addons/collection/models/res_company.py:0
+msgid ""
+"This seller is not enabled for this company.\n"
+"\n"
+"A Collections Manager can enable them from Sellers in Collection Settings."
+msgstr ""
+"Este vendedor no está habilitado para esta empresa.\n"
+"\n"
+"Un administrador de Cobranzas puede habilitarlo desde Vendedores en Configuración de Cobranzas."
+
+#. module: collection
+#. odoo-python
 #: code:addons/collection/models/collection_sheet.py:0
 msgid ""
-"This sheet has collected cash of %(cash)s and a seller commission of "
-"%(commission)s: Seller Close needs commission_withheld, the cash the seller "
-"kept as commission (zero if none)."
+"This sheet cannot be reopened because the seller already has an open one: %s.\n"
+"\n"
+"Close or delete that sheet first."
 msgstr ""
-"Esta planilla tiene efectivo cobrado de %(cash)s y una comisión del vendedor"
-" de %(commission)s: el Cierre del vendedor necesita commission_withheld, el "
-"efectivo que el vendedor retuvo como comisión (cero si no retuvo nada)."
+"Esta planilla no puede reabrirse porque el vendedor ya tiene una abierta: %s.\n"
+"\n"
+"Primero cierre o elimine esa planilla."
+
+#. module: collection
+#. odoo-python
+#: code:addons/collection/models/collection_sheet.py:0
+msgid ""
+"This sheet has %(cash)s in cash and a seller commission of %(commission)s, so Seller Close needs to know how much cash the seller kept.\n"
+"\n"
+"Enter the commission withheld (commission_withheld), or zero if the seller kept nothing."
+msgstr ""
+"Esta planilla tiene %(cash)s en efectivo y una comisión del vendedor de %(commission)s, por lo que el Cierre del vendedor necesita saber cuánto efectivo retuvo el vendedor.\n"
+"\n"
+"Ingrese la comisión retenida (commission_withheld), o cero si no retuvo nada."
 
 #. module: collection
 #. odoo-python
@@ -4160,15 +4935,79 @@ msgstr "Esta planilla no está marcada como cargada en el ERP."
 
 #. module: collection
 #. odoo-python
-#: code:addons/collection/models/collection_voucher.py:0
-msgid "This voucher does not belong to the selected collection sheet."
-msgstr "Este comprobante no pertenece a la planilla de cobranza seleccionada."
+#: code:addons/collection/tests/test_collection_mcp_sheet_list.py:0
+msgid "This sheet mixes currencies."
+msgstr "Esta planilla mezcla monedas."
+
+#. module: collection
+#: model:ir.model.constraint,message:collection.constraint_collection_connector_seller_binding_connector_user_uniq
+msgid ""
+"This user is already linked to another external seller in this connector.\n"
+"\n"
+"Choose another user, or edit the existing link."
+msgstr ""
+"Este usuario ya está vinculado a otro vendedor externo en este conector.\n"
+"\n"
+"Elija otro usuario o modifique el vínculo existente."
 
 #. module: collection
 #. odoo-python
 #: code:addons/collection/models/collection_voucher.py:0
-msgid "This voucher is not eligible for review."
-msgstr "Este comprobante no es elegible para revisión."
+msgid ""
+"This voucher cannot be edited because its collection sheet is no longer open or submitted.\n"
+"\n"
+"Use the Reset to Open button on the sheet first."
+msgstr ""
+"Este comprobante no puede editarse porque su planilla de cobranza ya no está abierta ni rendida.\n"
+"\n"
+"Primero use el botón Restablecer a Abierta en la planilla."
+
+#. module: collection
+#. odoo-python
+#: code:addons/collection/models/collection_voucher.py:0
+msgid ""
+"This voucher cannot be reviewed because it is not waiting for review.\n"
+"\n"
+"Check that it is validated by the seller and has a proof file."
+msgstr ""
+"Este comprobante no puede revisarse porque no está pendiente de revisión.\n"
+"\n"
+"Verifique que esté validado por el vendedor y que tenga un archivo de respaldo."
+
+#. module: collection
+#: model:ir.model.constraint,message:collection.constraint_collection_receipt_value_receipt_voucher_uniq
+msgid ""
+"This voucher is already on the receipt.\n"
+"\n"
+"Change the amount on its existing line instead of adding it again."
+msgstr ""
+"Este comprobante ya está en el recibo.\n"
+"\n"
+"Cambie el importe en su línea actual en lugar de agregarlo otra vez."
+
+#. module: collection
+#. odoo-python
+#: code:addons/collection/models/collection_voucher.py:0
+msgid ""
+"This voucher is already validated, so these fields cannot be changed: %(fields)s.\n"
+"\n"
+"Replace its proof file to send it back to Document Review, and correct it there."
+msgstr ""
+"Este comprobante ya está validado, por lo que estos campos no pueden cambiarse: %(fields)s.\n"
+"\n"
+"Reemplace el archivo de respaldo para devolverlo a la Revisión de Documentos y corríjalo allí."
+
+#. module: collection
+#. odoo-python
+#: code:addons/collection/models/collection_voucher.py:0
+msgid ""
+"This voucher is no longer on the collection sheet under review.\n"
+"\n"
+"Reload the page to update the list."
+msgstr ""
+"Este comprobante ya no está en la planilla de cobranza en revisión.\n"
+"\n"
+"Recargue la página para actualizar la lista."
 
 #. module: collection
 #: model_terms:ir.ui.view,arch_db:collection.report_collection_sheet_document
@@ -4292,12 +5131,6 @@ msgid "Trusted seller header"
 msgstr "Encabezado de vendedor de confianza"
 
 #. module: collection
-#. odoo-python
-#: code:addons/collection/models/res_company.py:0
-msgid "Two connector sellers map to the same Odoo user."
-msgstr "Dos vendedores del conector apuntan al mismo usuario de Odoo."
-
-#. module: collection
 #: model:ir.model.fields,field_description:collection.field_collection_connector__type
 msgid "Type"
 msgstr "Tipo"
@@ -4338,39 +5171,10 @@ msgid "Validated by Collections"
 msgstr "Validado por Cobranzas"
 
 #. module: collection
-#. odoo-python
-#: code:addons/collection/models/collection_voucher.py:0
-msgid "Validated by Collections is only available via Document Review."
-msgstr ""
-"Validado por Cobranzas solo está disponible mediante la Revisión de "
-"Documentos."
-
-#. module: collection
 #: model:ir.model.fields.selection,name:collection.selection__collection_voucher__state__validated_seller
 #: model_terms:ir.ui.view,arch_db:collection.view_collection_voucher_search
 msgid "Validated by Seller"
 msgstr "Validado por el vendedor"
-
-#. module: collection
-#. odoo-python
-#: code:addons/collection/models/collection_voucher.py:0
-msgid ""
-"Validated vouchers cannot change %(fields)s. Replace the designated proof to"
-" send the voucher back to Document Review, and correct it there."
-msgstr ""
-"Los comprobantes validados no pueden cambiar %(fields)s. Reemplace el "
-"respaldo designado para devolver el comprobante a la Revisión de Documentos "
-"y corríjalo allí."
-
-#. module: collection
-#. odoo-python
-#: code:addons/collection/models/collection_voucher.py:0
-msgid ""
-"Validated vouchers must keep their designated proof. Replace it instead to "
-"send the voucher back to Document Review."
-msgstr ""
-"Los comprobantes validados deben conservar su respaldo designado. "
-"Reemplácelo para devolver el comprobante a la Revisión de Documentos."
 
 #. module: collection
 #. odoo-javascript
@@ -4407,49 +5211,16 @@ msgstr "Comprobante"
 
 #. module: collection
 #. odoo-python
+#: code:addons/collection/models/collection_receipt_value.py:0
 #: code:addons/collection/models/collection_voucher.py:0
 msgid ""
-"Voucher %s cannot keep its raised amount on account on an issued collection "
-"receipt."
+"Voucher %(voucher)s is worth %(amount)s, but the receipts use %(used)s of it.\n"
+"\n"
+"Lower the amounts on the receipts, or correct the voucher amount."
 msgstr ""
-"El comprobante %s no puede dejar su monto aumentado a cuenta en un recibo de"
-" cobranza emitido."
-
-#. module: collection
-#. odoo-python
-#: code:addons/collection/models/collection_voucher.py:0
-msgid ""
-"Voucher %s cannot move its money to an issued collection receipt of its new "
-"customer."
-msgstr ""
-"El comprobante %s no puede mover su dinero a un recibo de cobranza emitido "
-"de su nuevo cliente."
-
-#. module: collection
-#. odoo-python
-#: code:addons/collection/models/collection_voucher.py:0
-msgid ""
-"Voucher %s has money on an issued collection receipt, so its customer cannot"
-" change."
-msgstr ""
-"El comprobante %s tiene dinero en un recibo de cobranza emitido, por eso no "
-"se puede cambiar su cliente."
-
-#. module: collection
-#. odoo-python
-#: code:addons/collection/models/collection_voucher.py:0
-msgid "Voucher %s is not on a collection sheet."
-msgstr "El comprobante %s no está en una planilla de cobranza."
-
-#. module: collection
-#. odoo-python
-#: code:addons/collection/models/collection_voucher.py:0
-msgid ""
-"Voucher %s is part of a cash swap. Send the seller deposit or commission "
-"back to draft before changing its customer."
-msgstr ""
-"El comprobante %s forma parte de un reemplazo de efectivo. Antes de cambiar "
-"su cliente, el depósito o la comisión del vendedor debe volver a borrador."
+"El comprobante %(voucher)s es de %(amount)s, pero los recibos usan %(used)s.\n"
+"\n"
+"Reduzca los importes en los recibos o corrija el importe del comprobante."
 
 #. module: collection
 #. odoo-python
@@ -4478,32 +5249,14 @@ msgstr "Número de comprobante"
 #. module: collection
 #. odoo-python
 #: code:addons/collection/models/collection_voucher.py:0
-msgid "Voucher customer must match the allocation customer."
-msgstr ""
-"El cliente del comprobante debe coincidir con el cliente de la asignación."
-
-#. module: collection
-#. odoo-python
-#: code:addons/collection/models/collection_voucher.py:0
-msgid "Voucher date cannot be in the future."
-msgstr "La fecha del comprobante no puede ser futura."
-
-#. module: collection
-#. odoo-python
-#: code:addons/collection/models/collection_voucher.py:0
 msgid ""
-"Voucher fields cannot be changed while the collection sheet is not open."
+"Voucher number %(number)s is already registered on voucher %(name)s.\n"
+"\n"
+"Correct the number, or delete this voucher if it was loaded twice."
 msgstr ""
-"Los campos del comprobante no pueden cambiarse mientras la planilla de "
-"cobranza no esté abierta."
-
-#. module: collection
-#. odoo-python
-#: code:addons/collection/models/collection_voucher.py:0
-msgid "Voucher number %(number)s is already registered on voucher %(name)s."
-msgstr ""
-"El número de comprobante %(number)s ya está registrado en el comprobante "
-"%(name)s."
+"El número de comprobante %(number)s ya está registrado en el comprobante %(name)s.\n"
+"\n"
+"Corrija el número o elimine este comprobante si se cargó dos veces."
 
 #. module: collection
 #. odoo-python
@@ -4532,13 +5285,6 @@ msgstr ""
 #. module: collection
 #. odoo-python
 #: code:addons/collection/models/collection_voucher.py:0
-msgid "Voucher seller must match the sheet seller."
-msgstr ""
-"El vendedor del comprobante debe coincidir con el vendedor de la planilla."
-
-#. module: collection
-#. odoo-python
-#: code:addons/collection/models/collection_voucher.py:0
 msgid "Voucher sent back to draft."
 msgstr "Comprobante devuelto a borrador."
 
@@ -4555,14 +5301,16 @@ msgstr "Comprobantes"
 
 #. module: collection
 #. odoo-python
+#: code:addons/collection/models/collection_sheet.py:0
 #: code:addons/collection/models/collection_voucher.py:0
 msgid ""
-"Vouchers %s are part of a cash swap and must stay on their collection sheet."
-" Send the seller deposit or commission back to draft first."
+"Vouchers cannot be added or removed because the collection sheet is no longer open or submitted.\n"
+"\n"
+"Use the Reset to Open button on the sheet first."
 msgstr ""
-"Los comprobantes %s forman parte de un reemplazo de efectivo y deben "
-"permanecer en su planilla de cobranza. Primero el depósito o la comisión del"
-" vendedor debe volver a borrador."
+"No se pueden agregar ni quitar comprobantes porque la planilla de cobranza ya no está abierta ni rendida.\n"
+"\n"
+"Primero use el botón Restablecer a Abierta en la planilla."
 
 #. module: collection
 #. odoo-python
@@ -4626,21 +5374,27 @@ msgstr ""
 
 #. module: collection
 #. odoo-python
-#: code:addons/collection/models/collection_voucher.py:0
-msgid "You can only delete vouchers in the Draft state."
-msgstr "Solo se pueden eliminar comprobantes en estado Borrador."
-
-#. module: collection
-#. odoo-python
 #: code:addons/collection/wizard/collection_company_settings.py:0
-msgid "You cannot configure collections for this company."
-msgstr "No tiene permiso para configurar las cobranzas de esta empresa."
+msgid ""
+"You cannot change the collection settings of a company you are not working in.\n"
+"\n"
+"Select that company in the company switcher. If it is not listed, ask an administrator for access."
+msgstr ""
+"No puede cambiar la configuración de Cobranzas de una empresa en la que no está trabajando.\n"
+"\n"
+"Seleccione esa empresa en el selector de empresas. Si no aparece, solicite acceso a un administrador."
 
 #. module: collection
 #. odoo-python
 #: code:addons/collection/models/collection_connector.py:0
-msgid "You cannot configure this company's connector."
-msgstr "No tiene permiso para configurar el conector de esta empresa."
+msgid ""
+"You cannot configure this connector because it belongs to a company you are not working in.\n"
+"\n"
+"Select that company in the company switcher. If it is not listed, ask an administrator for access."
+msgstr ""
+"No puede configurar este conector porque pertenece a una empresa en la que no está trabajando.\n"
+"\n"
+"Seleccione esa empresa en el selector de empresas. Si no aparece, solicite acceso a un administrador."
 
 #. module: collection
 #. odoo-python
@@ -4690,32 +5444,9 @@ msgstr ""
 
 #. module: collection
 #. odoo-python
-#: code:addons/collection/models/collection_sheet.py:0
-msgid ""
-"commission_withheld cannot exceed the cash collected minus seller deposits, "
-"%(amount)s."
-msgstr ""
-"commission_withheld no puede superar el efectivo cobrado menos los depósitos"
-" del vendedor, %(amount)s."
-
-#. module: collection
-#. odoo-python
-#: code:addons/collection/models/collection_sheet.py:0
-msgid "commission_withheld cannot exceed the seller commission of %(amount)s."
-msgstr ""
-"commission_withheld no puede superar la comisión del vendedor de %(amount)s."
-
-#. module: collection
-#. odoo-python
 #: code:addons/collection/tools/collection_sheet_close.py:0
 msgid "commission_withheld must be an amount."
 msgstr "commission_withheld debe ser un importe."
-
-#. module: collection
-#. odoo-python
-#: code:addons/collection/models/collection_sheet.py:0
-msgid "commission_withheld must be zero or more."
-msgstr "commission_withheld debe ser cero o mayor."
 
 #. module: collection
 #. odoo-python

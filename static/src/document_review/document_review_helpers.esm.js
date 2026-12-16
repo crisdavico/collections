@@ -191,7 +191,7 @@ export function rpcErrorMessage(error) {
   if (error && error.message) {
     return error.message;
   }
-  return _t("Could not complete the review action.");
+  return _t("The review could not be saved.\n\nReload the page and try again.");
 }
 
 export const PDF_MIME = "application/pdf";

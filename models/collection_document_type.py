@@ -14,5 +14,5 @@ class CollectionDocumentType(models.Model):
 
     _code_uniq = models.Constraint(
         "UNIQUE(code)",
-        "Document type code must be unique.",
+        "Another document type already uses this code.\n\nEnter a different code.",
     )

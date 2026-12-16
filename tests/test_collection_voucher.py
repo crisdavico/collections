@@ -607,7 +607,7 @@ class TestCollectionVoucher(TransactionCase):
                     "amount": 100.0,
                 }
             )
-        self.assertIn("customer partner", str(ctx.exception).lower())
+        self.assertIn("cannot have a customer because", str(ctx.exception).lower())
         self.assertIn("commission", str(ctx.exception).lower())
         self.assertEqual(set(Voucher.search([]).ids), before_ids)
 
@@ -1533,7 +1533,9 @@ class TestCollectionVoucher(TransactionCase):
             voucher.write({"sheet_id": False})
         self.assertEqual(
             str(error.exception),
-            "Closed collection sheets cannot change membership. Reopen first.",
+            "Vouchers cannot be added or removed because the collection "
+            "sheet is no longer open or submitted.\n\n"
+            "Use the Reset to Open button on the sheet first.",
         )
         self.assertEqual(voucher.sheet_id, sheet)
 
@@ -1565,7 +1567,9 @@ class TestCollectionVoucher(TransactionCase):
             voucher.write({"partner_id": other.id})
         self.assertEqual(
             str(error.exception),
-            "Closed collection sheets cannot change membership. Reopen first.",
+            "Vouchers cannot be added or removed because the collection "
+            "sheet is no longer open or submitted.\n\n"
+            "Use the Reset to Open button on the sheet first.",
         )
         self.assertEqual(voucher.partner_id, original)
 
@@ -1644,7 +1648,9 @@ class TestCollectionVoucher(TransactionCase):
             voucher.write({"sheet_id": False})
         self.assertEqual(
             str(error.exception),
-            "Closed collection sheets cannot change membership. Reopen first.",
+            "Vouchers cannot be added or removed because the collection "
+            "sheet is no longer open or submitted.\n\n"
+            "Use the Reset to Open button on the sheet first.",
         )
         self.assertEqual(voucher.sheet_id, sheet)
         sheet.action_close()

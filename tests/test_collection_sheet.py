@@ -817,7 +817,7 @@ class TestCollectionSheet(TransactionCase):
 
         Without the WhatsApp agent nobody places the money on receipts before
         Confirm, so the deposit and the commission had no cash to replace and
-        Confirm raised "Seller commission exceeds replaceable cash."
+        Confirm refused the commission as higher than the cash.
         """
         sheet = self._create_sheet()
         self._enable_seller_commission_type()
@@ -1108,7 +1108,7 @@ class TestCollectionSheet(TransactionCase):
         sheet, _allocation, _receipt, cash, loose = self._cash_off_receipts_sheet()
         self._submit_declared_cash(sheet, cash | loose, 200.01)
 
-        with self.assertRaisesRegex(UserError, "exceeds replaceable cash"):
+        with self.assertRaisesRegex(UserError, "higher than the cash left"):
             sheet.action_confirm()
 
     def test_confirm_mints_one_seller_commission_and_replaces_cash(self):
@@ -2206,7 +2206,9 @@ class TestCollectionSheet(TransactionCase):
             member.write({"partner_id": other.id})
         self.assertEqual(
             str(error.exception),
-            "Closed collection sheets cannot change membership. Reopen first.",
+            "Vouchers cannot be added or removed because the collection "
+            "sheet is no longer open or submitted.\n\n"
+            "Use the Reset to Open button on the sheet first.",
         )
         self.assertEqual(member.partner_id, original)
 
@@ -2323,7 +2325,11 @@ class TestCollectionSheet(TransactionCase):
         sheet = self._create_sheet()
         with self.assertRaises(UserError) as error:
             sheet.action_open_document_review()
-        self.assertEqual(str(error.exception), "Document Review is not enabled.")
+        self.assertEqual(
+            str(error.exception),
+            "Document Review is turned off for this company.\n\n"
+            "A Collections Manager can enable it in Collection Settings.",
+        )
 
     def test_action_open_document_review_refused_on_new_id(self):
         """Unsaved .new() records (NewId) must not open Document Review."""
@@ -2347,8 +2353,10 @@ class TestCollectionSheet(TransactionCase):
                     sheet.action_open_document_review()
                 self.assertEqual(
                     str(error.exception),
-                    "Document Review is only available on open or submitted "
-                    "collection sheets.",
+                    "Document Review is only available while the collection "
+                    "sheet is open or submitted.\n\n"
+                    "To review its vouchers again, use the Reset to Open button "
+                    "on the sheet.",
                 )
                 self.assertEqual(sheet.state, state)
 

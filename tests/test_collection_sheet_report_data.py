@@ -309,7 +309,9 @@ class TestCollectionSheetReportData(TransactionCase):
             sheet.write({"commission_percent": 9.0})
         self.assertEqual(
             str(error.exception),
-            "Closed collection sheets cannot change the reconciliation inputs.",
+            "The commission percentage of a closed or cancelled "
+            "collection sheet cannot be changed.\n\n"
+            "Use the Reset to Open button on the sheet first.",
         )
         sheet.invalidate_recordset(["commission_percent"])
         self.assertEqual(sheet.commission_percent, before)

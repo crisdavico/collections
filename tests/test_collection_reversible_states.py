@@ -122,7 +122,7 @@ class TestCollectionReversibleStates(TransactionCase):
 
     def test_back_to_draft_is_refused_past_submitted(self):
         self._confirm()
-        with self.assertRaisesRegex(UserError, "Reset the sheet to open first"):
+        with self.assertRaisesRegex(UserError, "Use the Reset to Open button"):
             self.cash.action_back_to_draft()
         self.assertEqual(self.cash.state, "validated_seller")
 
@@ -184,8 +184,9 @@ class TestCollectionReversibleStates(TransactionCase):
         self._confirm()
         with self.assertRaisesRegex(
             UserError,
-            "A voucher can only be removed while its collection sheet is open "
-            "or submitted.",
+            "The voucher cannot be removed because its collection sheet "
+            "is no longer open or submitted.\n\n"
+            "Use the Reset to Open button on the sheet first.",
         ):
             self.cash.action_remove_from_sheet()
         self.assertEqual(self.cash.sheet_id, self.sheet)
@@ -199,7 +200,7 @@ class TestCollectionReversibleStates(TransactionCase):
 
     def test_remove_needs_a_sheet(self):
         self.cash.action_remove_from_sheet()
-        with self.assertRaisesRegex(UserError, "is not on a collection sheet"):
+        with self.assertRaisesRegex(UserError, "are not on a collection sheet"):
             self.cash.action_remove_from_sheet()
 
     def test_remove_needs_a_collections_user(self):
@@ -251,8 +252,7 @@ class TestCollectionReversibleStates(TransactionCase):
         other = self.env["collection.sheet"].create({"seller_id": self.seller.id})
         with self.assertRaisesRegex(
             UserError,
-            f"The seller already has an open sheet: {other.name}. Close or "
-            "delete it first.",
+            f"the seller already has an open one: {other.name}",
         ):
             self.sheet.action_reset_to_open()
         self.assertEqual(self.sheet.state, "submitted")
@@ -268,7 +268,7 @@ class TestCollectionReversibleStates(TransactionCase):
 
     def test_open_sheet_cannot_be_reset(self):
         self.sheet.action_reset_to_open()
-        with self.assertRaisesRegex(UserError, "can be reset to open"):
+        with self.assertRaisesRegex(UserError, "cannot be reset to open"):
             self.sheet.action_reset_to_open()
 
     def test_raw_state_write_to_open_resets_the_sheet(self):

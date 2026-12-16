@@ -801,6 +801,13 @@ pre-commit run --all-files
 - Translations: `i18n/collection.pot` plus `i18n/es_AR.po`. Re-export the template from
   a fresh install (`odoo i18n export -d <db> -o <file>.pot collection`) and keep es_AR
   in step when strings change.
+- Error messages a person sees in Odoo say what happened and why, then, after a blank
+  line (`\n\n`), how to solve it, naming the on-screen button. List records with
+  `bullet_list()` and format money with `format_amount()`. A toast needs the
+  `o_collection_multiline_notification` class to keep the line breaks.
+- Messages in `tools/`, "The requested customer is not available." and "The requested
+  seller is not available." are read by the Nebula agent, which matches some of them
+  exactly: do not reword them without changing the agent too.
 - Prefer batch `create([{...}, ...])`, savepoints around MCP create, no N+1 searches in
   loops.
 - Commit messages: Conventional Commits, `<type>(collection): …` (`fix`, `feat`, `test`,

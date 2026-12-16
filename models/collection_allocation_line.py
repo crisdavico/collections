@@ -3,6 +3,7 @@
 
 from odoo import api, fields, models
 from odoo.exceptions import ValidationError
+from odoo.tools import format_amount
 from odoo.tools.translate import _
 
 from .collection_common import (
@@ -85,11 +86,14 @@ class CollectionAllocationLine(models.Model):
 
     _amount_applied_positive = models.Constraint(
         "CHECK(amount_applied >= 0)",
-        "Applied amount cannot be negative.",
+        "The applied amount cannot be negative.\n\n"
+        "Enter zero to apply nothing to the document.",
     )
     _allocation_invoice_uniq = models.Constraint(
         "UNIQUE(allocation_id, external_invoice_id)",
-        "Each external invoice can appear only once per allocation.",
+        "This document is already on the allocation.\n\n"
+        "Change the applied amount on its existing line instead of "
+        "adding it again.",
     )
 
     def init(self):
@@ -196,7 +200,9 @@ class CollectionAllocationLine(models.Model):
     @api.private
     def _frozen_line_error_message(self):
         return _(
-            "Closed or cancelled collection sheets cannot change allocation lines."
+            "The applied debts of a closed or cancelled collection sheet "
+            "cannot be changed.\n\n"
+            "Use the Reset to Open button on the sheet first."
         )
 
     @api.private
@@ -219,9 +225,14 @@ class CollectionAllocationLine(models.Model):
             if currency.compare_amounts(applied, line.invoice_balance or 0.0) > 0:
                 raise ValidationError(
                     _(
-                        "Applied amount cannot exceed the invoice balance "
-                        "(%(invoice)s).",
+                        "Document %(invoice)s cannot take %(applied)s because its "
+                        "invoice balance is %(balance)s.\n\n"
+                        "Lower the applied amount to the balance or less.",
                         invoice=line._invoice_label(),
+                        applied=format_amount(self.env, applied, currency),
+                        balance=format_amount(
+                            self.env, line.invoice_balance or 0.0, currency
+                        ),
                     )
                 )
 
@@ -271,9 +282,18 @@ class CollectionAllocationLine(models.Model):
             if line.company_id.currency_id.compare_amounts(applied, balance) > 0:
                 raise ValidationError(
                     _(
-                        "Applied amount exceeds available invoice balance "
-                        "(%(invoice)s).",
+                        "Document %(invoice)s has %(applied)s applied across all "
+                        "collection sheets, more than its available invoice balance "
+                        "of %(balance)s.\n\n"
+                        "Lower the applied amount here, or on the other sheets that "
+                        "pay this document.",
                         invoice=line._invoice_label(),
+                        applied=format_amount(
+                            self.env, applied, line.company_id.currency_id
+                        ),
+                        balance=format_amount(
+                            self.env, balance, line.company_id.currency_id
+                        ),
                     )
                 )
 
@@ -415,9 +435,16 @@ class CollectionAllocationLine(models.Model):
             ):
                 raise ValidationError(
                     _(
-                        "Receipt applications cannot exceed funded values "
-                        "(%(allocation)s, %(kind)s).",
+                        "Allocation %(allocation)s applies %(applied)s on its "
+                        "%(kind)s receipt, but the vouchers of that receipt only add "
+                        "up to %(funded)s.\n\n"
+                        "Lower the applied amounts, or add more voucher money to the "
+                        "receipt.",
                         allocation=receipt.allocation_id.name,
+                        applied=format_amount(self.env, applied, currency),
+                        funded=format_amount(
+                            self.env, receipt.total_values or 0.0, currency
+                        ),
                         kind=labels.get(receipt.document_kind, receipt.document_kind),
                     )
                 )

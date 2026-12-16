@@ -256,7 +256,7 @@ class TestCollectionMcpSheetClose(TransactionCase):
         sheet = self._create_cash_sheet(cash=40.0, applied=50.0, percent=10.0)
         with self.assertRaises(UserError) as ctx:
             self._call(self._args(commission_withheld=5.01))
-        self.assertIn("commission_withheld", str(ctx.exception))
+        self.assertIn("commission withheld", str(ctx.exception))
         self.assertEqual(sheet.state, "open")
         self.assertFalse(sheet.cash_declared_at)
 

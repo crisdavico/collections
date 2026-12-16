@@ -194,7 +194,7 @@ class TestCollectionVoucherPartnerMove(TransactionCase):
         self.old_allocation.voucher_ids = [(4, loose.id)]
         with self.assertRaises(UserError) as err:
             loose.partner_id = self.new_partner
-        self.assertIn("must match the allocation customer", str(err.exception))
+        self.assertIn("its allocation have different customers", str(err.exception))
         self.assertEqual(loose.partner_id, self.old_partner)
         self.assertEqual(loose.allocation_id, self.old_allocation)
 

@@ -24,7 +24,11 @@ BRUNO = {
     "active": 1,
     "commission_percent": 0.0,
 }
-_EMPTY = "The connector returned no sellers. Nothing was changed."
+_EMPTY = (
+    "The connector returned no sellers, so nothing was changed.\n\n"
+    "Check that the connected system has active sellers, then "
+    "import again."
+)
 
 
 class TestCollectionSellerImport(TransactionCase):

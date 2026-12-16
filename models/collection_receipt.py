@@ -104,7 +104,8 @@ class CollectionReceipt(models.Model):
 
     _allocation_kind_uniq = models.Constraint(
         "UNIQUE(allocation_id, document_kind)",
-        "Only one receipt is allowed per document kind on an allocation.",
+        "This allocation already has a receipt of this kind.\n\n"
+        "Use the existing receipt instead of creating another one.",
     )
     _external_receipt_id_uniq = models.Constraint(
         "UNIQUE(external_receipt_id)",
@@ -190,7 +191,13 @@ class CollectionReceipt(models.Model):
     def _intercept_state_write(self, vals):
         if "state" not in vals or self._state_write_is_audited():
             return None
-        raise UserError(_("Receipt state can only be changed via Close or Cancel."))
+        raise UserError(
+            _(
+                "The receipt state cannot be changed by hand because it "
+                "follows its collection sheet.\n\n"
+                "Close, cancel or reopen the sheet instead."
+            )
+        )
 
     @api.private
     def _state_write_is_audited(self):
@@ -206,10 +213,18 @@ class CollectionReceipt(models.Model):
     @api.private
     def _frozen_receipt_error_message(self):
         return _(
-            "Closed or cancelled collection sheets cannot change collection receipts."
+            "The receipts of a closed or cancelled collection sheet "
+            "cannot be changed.\n\n"
+            "Use the Reset to Open button on the sheet first."
         )
 
     @api.private
     def _raise_if_issued(self):
         if any(receipt.state == "issued" for receipt in self):
-            raise UserError(_("Issued collection receipts cannot be modified."))
+            raise UserError(
+                _(
+                    "This collection receipt cannot be changed because it was "
+                    "already issued.\n\n"
+                    "Issued receipts are final."
+                )
+            )

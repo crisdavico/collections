@@ -93,7 +93,13 @@ class CollectionSheetCloseWizard(models.TransientModel):
         currency = self.currency_id or self.env.company.currency_id
         remaining = self.cash_to_administration
         if currency.compare_amounts(remaining, 0.0) <= 0:
-            raise UserError(_("There is no cash left to deposit."))
+            raise UserError(
+                _(
+                    "There is no cash left to deposit: the deposits and the "
+                    "commission withheld already cover all the cash.\n\n"
+                    "Lower one of them if the seller still has cash to hand in."
+                )
+            )
         self.write({"deposit_line_ids": [fields.Command.create({"amount": remaining})]})
         return {
             "type": "ir.actions.act_window",
@@ -165,13 +171,34 @@ class CollectionSheetCloseWizardDeposit(models.TransientModel):
         for line in self:
             currency = line.currency_id or self.env.company.currency_id
             if currency.compare_amounts(line.amount, 0.0) <= 0:
-                raise UserError(_("Each deposit needs an amount greater than zero."))
+                raise UserError(
+                    _(
+                        "One of the deposits has no amount.\n\n"
+                        "Enter an amount greater than zero, or delete the line."
+                    )
+                )
             if not (line.voucher_number or "").strip():
-                raise UserError(_("Each deposit needs its slip number."))
+                raise UserError(
+                    _(
+                        "One of the deposits has no slip number.\n\n"
+                        "Enter the number printed on the deposit slip."
+                    )
+                )
             if not line.voucher_date:
-                raise UserError(_("Each deposit needs its date."))
+                raise UserError(
+                    _(
+                        "One of the deposits has no date.\n\n"
+                        "Enter the date printed on the deposit slip."
+                    )
+                )
             if not line.attachment:
-                raise UserError(_("Each deposit needs the file of its deposit slip."))
+                raise UserError(
+                    _(
+                        "One of the deposits has no deposit slip, which is needed to "
+                        "review it.\n\n"
+                        "Attach a photo or a PDF of the slip."
+                    )
+                )
 
     @api.private
     def _create_seller_deposit(self, sheet):

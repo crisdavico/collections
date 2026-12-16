@@ -42,15 +42,19 @@ class CollectionConnectorSellerBinding(models.Model):
 
     _connector_external_uniq = models.Constraint(
         "UNIQUE(connector_id, external_seller_id)",
-        "External seller id must be unique per connector.",
+        "This external seller is already linked to a user in this "
+        "connector.\n\n"
+        "Edit the existing link instead of creating another one.",
     )
     _connector_user_uniq = models.Constraint(
         "UNIQUE(connector_id, user_id)",
-        "Odoo seller must be unique per connector.",
+        "This user is already linked to another external seller in "
+        "this connector.\n\n"
+        "Choose another user, or edit the existing link.",
     )
     _commission_percent_range = models.Constraint(
         "CHECK(commission_percent >= 0 AND commission_percent <= 100)",
-        "Commission percent must be between 0 and 100.",
+        "The commission must be a percentage between 0 and 100.",
     )
 
     @api.model_create_multi
@@ -63,6 +67,10 @@ class CollectionConnectorSellerBinding(models.Model):
                 connector = Connector.browse(connector_id)
                 if company_id != connector.company_id.id:
                     raise UserError(
-                        _("Binding company must match the connector company.")
+                        _(
+                            "The link and its connector belong to different "
+                            "companies.\n\n"
+                            "Choose a connector of the same company."
+                        )
                     )
         return super().create(vals_list)

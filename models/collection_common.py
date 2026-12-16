@@ -151,6 +151,19 @@ def check_collection_role(env, group_xmlid, message):
     raise AccessError(message)
 
 
+def bullet_list(names, limit=10):
+    """Return one ``- name`` line per record name, for error messages.
+
+    Past ``limit`` only the number left out is shown, so a large selection
+    never fills the screen.
+    """
+    names = list(names)
+    lines = [f"- {name}" for name in names[:limit]]
+    if len(names) > limit:
+        lines.append(f"- … (+{len(names) - limit})")
+    return "\n".join(lines)
+
+
 def record_id(value):
     """Return a database id from a recordset, an int, or a falsy value."""
     if not value:

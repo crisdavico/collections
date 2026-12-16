@@ -597,3 +597,8 @@
     }
   }
 }
+
+/* Error toasts keep the line breaks of the server message. */
+.o_collection_multiline_notification .o_notification_content {
+  white-space: pre-line;
+}
