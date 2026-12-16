@@ -3,6 +3,7 @@
 
 from odoo import api, fields, models
 from odoo.exceptions import UserError, ValidationError
+from odoo.tools import format_amount
 from odoo.tools.translate import _
 
 from .collection_common import (
@@ -49,11 +50,15 @@ class CollectionReceiptValue(models.Model):
 
     _amount_positive = models.Constraint(
         "CHECK(amount > 0)",
-        "Receipt value amount must be greater than zero.",
+        "The amount of each voucher on a receipt must be greater "
+        "than zero.\n\n"
+        "Enter an amount, or remove the voucher from the receipt.",
     )
     _receipt_voucher_uniq = models.Constraint(
         "UNIQUE(receipt_id, voucher_id)",
-        "Each voucher can appear only once per receipt.",
+        "This voucher is already on the receipt.\n\n"
+        "Change the amount on its existing line instead of adding it "
+        "again.",
     )
 
     @api.constrains("voucher_id", "receipt_id")
@@ -72,8 +77,10 @@ class CollectionReceiptValue(models.Model):
             if not voucher_sheet or voucher_sheet != receipt_sheet:
                 raise ValidationError(
                     _(
-                        "Receipt values must use vouchers from the same "
-                        "collection sheet."
+                        "The voucher and the receipt that uses it are on different "
+                        "collection sheets.\n\n"
+                        "Use a voucher of the receipt's sheet, or remove the voucher "
+                        "from the receipt first."
                     )
                 )
 
@@ -91,7 +98,17 @@ class CollectionReceiptValue(models.Model):
             total = applied.get(voucher.id, 0.0)
             if voucher.currency_id.compare_amounts(total, voucher.amount or 0.0) > 0:
                 raise ValidationError(
-                    _("Receipt values for a voucher cannot exceed the voucher amount.")
+                    _(
+                        "Voucher %(voucher)s is worth %(amount)s, but the receipts "
+                        "use %(used)s of it.\n\n"
+                        "Lower the amounts on the receipts, or correct the voucher "
+                        "amount.",
+                        voucher=voucher.name,
+                        amount=format_amount(
+                            self.env, voucher.amount or 0.0, voucher.currency_id
+                        ),
+                        used=format_amount(self.env, total, voucher.currency_id),
+                    )
                 )
 
     @api.model_create_multi
@@ -123,8 +140,9 @@ class CollectionReceiptValue(models.Model):
     @api.private
     def _frozen_value_error_message(self):
         return _(
-            "Closed or cancelled collection sheets cannot change "
-            "collection receipt values."
+            "The voucher amounts on the receipts of a closed or "
+            "cancelled collection sheet cannot be changed.\n\n"
+            "Use the Reset to Open button on the sheet first."
         )
 
     @api.private
@@ -136,7 +154,13 @@ class CollectionReceiptValue(models.Model):
     @api.private
     def _raise_if_receipt_issued(self):
         if any(value.receipt_id.state == "issued" for value in self):
-            raise UserError(_("Issued collection receipts cannot be modified."))
+            raise UserError(
+                _(
+                    "This collection receipt cannot be changed because it was "
+                    "already issued.\n\n"
+                    "Issued receipts are final."
+                )
+            )
 
     @api.model
     @api.private
@@ -147,7 +171,14 @@ class CollectionReceiptValue(models.Model):
             deposit_voucher.currency_id.id,
         }
         if not all(currencies) or len(currencies) != 1:
-            raise UserError(_("Cash replacement currencies must agree."))
+            raise UserError(
+                _(
+                    "The cash cannot be replaced because the vouchers and the "
+                    "receipt use different currencies.\n\n"
+                    "Use the same currency on the cash, the seller deposit or "
+                    "commission, and the receipt."
+                )
+            )
 
     @api.private
     def _shrink_or_unlink(self, amount):

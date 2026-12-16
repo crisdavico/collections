@@ -166,7 +166,9 @@ class CollectionAllocation(models.Model):
 
     _sheet_partner_uniq = models.Constraint(
         "UNIQUE(sheet_id, partner_id)",
-        "Only one allocation is allowed per customer per sheet.",
+        "This customer already has an allocation on this collection "
+        "sheet.\n\n"
+        "Open that allocation and add the vouchers or debts there.",
     )
     _request_id_uniq = models.Constraint(
         "UNIQUE(request_id)",
@@ -356,7 +358,11 @@ class CollectionAllocation(models.Model):
             vals["voucher_ids"] = sanitize_voucher_commands(vals["voucher_ids"])
         if "state" in vals and not is_privileged("collection_allocation_audited_state"):
             raise UserError(
-                _("Allocation state can only be changed via Close, Cancel, or Open.")
+                _(
+                    "The allocation state cannot be changed by hand because it "
+                    "follows its collection sheet.\n\n"
+                    "Close, cancel or reopen the sheet instead."
+                )
             )
         if "line_ids" in vals:
             return self.env["collection.allocation.line"]._write_line_batch(
@@ -377,14 +383,22 @@ class CollectionAllocation(models.Model):
     @api.private
     def _frozen_allocation_error_message(self):
         return _(
-            "Closed or cancelled collection sheets cannot change allocation membership."
+            "The allocations of a closed or cancelled collection sheet "
+            "cannot be changed.\n\n"
+            "Use the Reset to Open button on the sheet first."
         )
 
     @api.private
     def _raise_membership_frozen(self):
         """Raise the membership-freeze error that matches why ``self`` is frozen."""
         if any(allocation.state == "confirmed" for allocation in self):
-            raise UserError(_("Confirmed allocations cannot change membership."))
+            raise UserError(
+                _(
+                    "This allocation cannot be changed because it was confirmed "
+                    "when its collection sheet was closed.\n\n"
+                    "Use the Reset to Open button on the sheet first."
+                )
+            )
         raise UserError(self._frozen_allocation_error_message())
 
     @api.private
@@ -418,7 +432,11 @@ class CollectionAllocation(models.Model):
             partners = allocation.voucher_ids.partner_id
             if partners != allocation.partner_id:
                 raise ValidationError(
-                    _("Allocation vouchers must share the allocation customer.")
+                    _(
+                        "The allocation has vouchers of another customer.\n\n"
+                        "Remove those vouchers from the allocation, or correct their "
+                        "customer."
+                    )
                 )
 
     @api.constrains("sheet_id", "voucher_ids")
@@ -429,7 +447,12 @@ class CollectionAllocation(models.Model):
             sheets = allocation.voucher_ids.sheet_id
             if sheets != allocation.sheet_id:
                 raise ValidationError(
-                    _("Allocation vouchers must belong to the allocation sheet.")
+                    _(
+                        "The allocation and its vouchers are on different collection "
+                        "sheets.\n\n"
+                        "Move the voucher to the allocation's sheet, or remove it "
+                        "from the allocation."
+                    )
                 )
 
     @api.constrains("company_id", "voucher_ids")
@@ -440,7 +463,10 @@ class CollectionAllocation(models.Model):
             companies = allocation.voucher_ids.company_id
             if companies != allocation.company_id:
                 raise ValidationError(
-                    _("Allocation vouchers must belong to the allocation company.")
+                    _(
+                        "The allocation has vouchers of another company.\n\n"
+                        "Remove those vouchers from the allocation."
+                    )
                 )
 
     @api.constrains("state", "sheet_id")
@@ -457,13 +483,19 @@ class CollectionAllocation(models.Model):
             if allocation.state == "draft" and sheet.state not in DRAFT_SHEET_STATES:
                 raise ValidationError(
                     _(
-                        "Draft allocations must belong to an open, submitted, "
-                        "proposal, or cancelled collection sheet."
+                        "A draft allocation can only be on an open, submitted, "
+                        "proposal or cancelled collection sheet.\n\n"
+                        "Choose another sheet, or use the Reset to Open button on "
+                        "this one first."
                     )
                 )
             if allocation.state == "confirmed" and sheet.state != CONFIRMED_SHEET_STATE:
                 raise ValidationError(
-                    _("Confirmed allocations must belong to a closed collection sheet.")
+                    _(
+                        "A confirmed allocation can only be on a closed collection "
+                        "sheet.\n\n"
+                        "Close the sheet to confirm its allocations."
+                    )
                 )
 
     @api.ondelete(at_uninstall=False)
@@ -475,15 +507,22 @@ class CollectionAllocation(models.Model):
         receipts were sent to the ERP.
         """
         if any(allocation.state == "confirmed" for allocation in self):
-            raise UserError(_("Confirmed allocations cannot be deleted."))
+            raise UserError(
+                _(
+                    "This allocation cannot be deleted because it was confirmed "
+                    "when its collection sheet was closed.\n\n"
+                    "Use the Reset to Open button on the sheet first."
+                )
+            )
         if any(
             allocation.sheet_id.state not in ADMIN_EDITABLE_SHEET_STATES
             for allocation in self
         ):
             raise UserError(
                 _(
-                    "Allocations can only be deleted while their collection "
-                    "sheet is open or submitted."
+                    "This allocation cannot be deleted because its collection "
+                    "sheet is no longer open or submitted.\n\n"
+                    "Use the Reset to Open button on the sheet first."
                 )
             )
         receipts = self.receipt_ids
@@ -492,14 +531,23 @@ class CollectionAllocation(models.Model):
             for receipt in receipts
         ):
             raise UserError(
-                _("Allocations with issued collection receipts cannot be deleted.")
+                _(
+                    "This allocation cannot be deleted because it has issued "
+                    "collection receipts.\n\n"
+                    "Issued receipts are final, so the allocation must stay."
+                )
             )
 
     @api.private
     def _ensure_saved_allocation(self):
         self.ensure_one()
         if isinstance(self.id, bool) or not isinstance(self.id, int) or self.id <= 0:
-            raise UserError(_("This action requires a saved collection allocation."))
+            raise UserError(
+                _(
+                    "This action needs a saved collection allocation.\n\n"
+                    "Save the changes and try again."
+                )
+            )
 
     @api.private
     def _receipt_get_or_create(self, document_kind):

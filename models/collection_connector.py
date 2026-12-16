@@ -104,13 +104,26 @@ class CollectionConnector(models.Model):
             self.env.user.has_group("collection.group_collection_manager")
             or self.env.user.has_group("base.group_system")
         ):
-            raise AccessError(_("Only Collections Managers can configure collections."))
+            raise AccessError(
+                _(
+                    "Only Collections Managers can change the collection "
+                    "settings.\n\n"
+                    "Ask a Collections Manager to make the change."
+                )
+            )
         self.check_access("write")
         if (
             self.company_id not in self.env.companies
             or self.company_id not in self.env.user.company_ids
         ):
-            raise AccessError(_("You cannot configure this company's connector."))
+            raise AccessError(
+                _(
+                    "You cannot configure this connector because it belongs to a "
+                    "company you are not working in.\n\n"
+                    "Select that company in the company switcher. If it is not "
+                    "listed, ask an administrator for access."
+                )
+            )
 
     def action_collection_connector_settings(self):
         """Keep existing callers on the connector's single configuration form."""
@@ -337,17 +350,33 @@ class CollectionConnector(models.Model):
     def _dispatch(self, op, *args):
         self.ensure_one()
         if op not in _DISPATCH_OPS:
-            raise UserError(_("The requested connector operation is not available."))
+            raise UserError(
+                _(
+                    "This connector does not support that operation.\n\n"
+                    "Check the connector type in the collection settings."
+                )
+            )
         connector_type = self.type
         type_keys = {
             value
             for value, _label in self._fields["type"]._description_selection(self.env)
         }
         if not connector_type or connector_type not in type_keys:
-            raise UserError(_("The collection connector is not configured."))
+            raise UserError(
+                _(
+                    "The collection connector is not set up yet.\n\n"
+                    "Choose its type and complete its connection data in the "
+                    "collection settings."
+                )
+            )
         method = getattr(self, f"_{connector_type}_{op}", None)
         if not callable(method):
-            raise UserError(_("The requested connector operation is not available."))
+            raise UserError(
+                _(
+                    "This connector does not support that operation.\n\n"
+                    "Check the connector type in the collection settings."
+                )
+            )
         return method(*args)
 
     @api.private

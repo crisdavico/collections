@@ -159,7 +159,7 @@ class TestCollectionAppliedCaps(TransactionCase):
         allocation, _receipt, _value = self._funded(60.0)
         with self.assertRaises(ValidationError) as error:
             allocation.line_ids.amount_applied = 80.0
-        self.assertIn("funded values", str(error.exception))
+        self.assertIn("vouchers of that receipt only add up to", str(error.exception))
         self.assertEqual(allocation.line_ids.amount_applied, 0.0)
 
     def test_line_applied_up_to_its_receipt_values_passes(self):
@@ -247,7 +247,7 @@ class TestCollectionAppliedCaps(TransactionCase):
         allocation, invoice, quotation = self._two_circuits(30.0, 30.0, 20.0)
         with self.assertRaises(ValidationError) as error:
             self._save_line(allocation, "invoice", 90.0)
-        self.assertIn("funded values", str(error.exception))
+        self.assertIn("vouchers of that receipt only add up to", str(error.exception))
         line = allocation.line_ids.filtered(lambda row: row.document_kind == "invoice")
         self.assertEqual(line.amount_applied, 30.0)
         self.assertEqual(invoice.total_values, 30.0)

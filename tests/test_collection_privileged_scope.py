@@ -138,10 +138,16 @@ class TestCollectionPrivilegedScope(TransactionCase):
         sheet, *_rest = self._ledger("open")
         forged = self._forged(sheet, "collection_sheet_audited_state")
         for target, message in (
-            ("closed", "Only proposal sheets can be closed."),
+            (
+                "closed",
+                "Only collection sheets in Proposal can be closed.\n\n"
+                "If the sheet is submitted, use the Confirm button first.",
+            ),
             (
                 "cancelled",
-                "Only submitted, proposal, or closed sheets can be cancelled.",
+                "Only submitted, proposal or closed sheets can be "
+                "cancelled.\n\n"
+                "An open sheet can be deleted instead.",
             ),
         ):
             with self.subTest(target=target):
@@ -210,7 +216,9 @@ class TestCollectionPrivilegedScope(TransactionCase):
             (
                 voucher,
                 "collection_cash_replacement",
-                "Replaced cash can only be changed by the cash replacement flow.",
+                "The replaced cash cannot be edited because it is computed "
+                "when a seller deposit or commission is validated.\n\n"
+                "Correct that deposit or commission instead.",
                 {"replaced_amount": 10.0},
             ),
         )

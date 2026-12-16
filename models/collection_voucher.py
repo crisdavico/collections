@@ -7,7 +7,7 @@ from datetime import date
 
 from odoo import api, fields, models
 from odoo.exceptions import UserError, ValidationError
-from odoo.tools import SQL
+from odoo.tools import SQL, format_amount
 from odoo.tools.float_utils import float_compare
 from odoo.tools.mimetypes import guess_mimetype
 from odoo.tools.translate import _
@@ -24,6 +24,7 @@ from .collection_common import (
     DOCUMENT_TYPE_SELECTION,
     FROZEN_SHEET_STATES,
     RETENTION_KIND_SELECTION,
+    bullet_list,
     check_collection_role,
     is_privileged,
     privileged,
@@ -266,7 +267,8 @@ class CollectionVoucher(models.Model):
 
     _document_id_uniq = models.Constraint(
         "UNIQUE(document_id)",
-        "Document ID must be unique!",
+        "Another voucher already has this document ID.\n\n"
+        "Check whether the voucher was already loaded.",
     )
     _attachment_rotation_valid = models.Constraint(
         "CHECK(attachment_rotation IN (0, 90, 180, 270))",
@@ -274,7 +276,8 @@ class CollectionVoucher(models.Model):
     )
     _sheet_requires_seller = models.Constraint(
         "CHECK(sheet_id IS NULL OR seller_id IS NOT NULL)",
-        "A voucher assigned to a sheet must have a seller.",
+        "A voucher on a collection sheet needs a seller.\n\n"
+        "Choose the seller, or remove the voucher from the sheet.",
     )
     # Race-safety backstops for the duplicate-identity Python constraints
     # below. ``btrim(...)`` (spaces only) mirrors ``_normalize_instrument_number``
@@ -350,7 +353,11 @@ class CollectionVoucher(models.Model):
         for vals in vals_list:
             if vals.get("state") == "validated_collections":
                 raise UserError(
-                    _("Validated by Collections is only available via Document Review.")
+                    _(
+                        "A voucher cannot be set to Validated by Collections by hand "
+                        "because its proof must be reviewed.\n\n"
+                        "Approve it in Document Review, from its collection sheet."
+                    )
                 )
             # Registration time is ORM-owned; callers must not forge create_date.
             vals.pop("create_date", None)
@@ -375,21 +382,46 @@ class CollectionVoucher(models.Model):
         if vals.get("customer_identification"):
             if document_type == "seller_deposit":
                 raise UserError(
-                    _("Seller deposits cannot use a customer identification.")
+                    _(
+                        "A seller deposit cannot have a customer identification "
+                        "because it belongs to the seller.\n\n"
+                        "Leave the customer identification empty."
+                    )
                 )
             raise UserError(
-                _("Seller commissions cannot use a customer identification.")
+                _(
+                    "A seller commission cannot have a customer identification "
+                    "because it belongs to the seller.\n\n"
+                    "Leave the customer identification empty."
+                )
             )
         seller = self.env["res.users"].browse(record_id(vals.get("seller_id")))
         if not seller and vals.get("sheet_id"):
             seller = self.env["collection.sheet"].browse(vals["sheet_id"]).seller_id
         if not seller:
-            raise UserError(_("A seller is required."))
+            raise UserError(
+                _(
+                    "A seller is required.\n\n"
+                    "Choose one of the company's enabled sellers."
+                )
+            )
         partner_id = record_id(vals.get("partner_id"))
         if partner_id and partner_id != seller.partner_id.id:
             if document_type == "seller_deposit":
-                raise UserError(_("Seller deposits cannot use a customer partner."))
-            raise UserError(_("Seller commissions cannot use a customer partner."))
+                raise UserError(
+                    _(
+                        "A seller deposit cannot have a customer because it belongs "
+                        "to the seller.\n\n"
+                        "Leave the customer empty; it is filled in automatically."
+                    )
+                )
+            raise UserError(
+                _(
+                    "A seller commission cannot have a customer because it "
+                    "belongs to the seller.\n\n"
+                    "Leave the customer empty; it is filled in automatically."
+                )
+            )
         vals["partner_id"] = seller.partner_id.id
 
     @api.private
@@ -505,13 +537,21 @@ class CollectionVoucher(models.Model):
         }
         if blocked & set(vals):
             raise UserError(
-                _("OCR and seller-confirmed fields cannot be modified after create.")
+                _(
+                    "The values read by OCR and confirmed by the seller cannot "
+                    "be changed because they are kept as a record.\n\n"
+                    "Correct the voucher's own fields instead."
+                )
             )
         if _REPLACED_CASH_FIELDS & set(vals) and not is_privileged(
             "collection_cash_replacement"
         ):
             raise UserError(
-                _("Replaced cash can only be changed by the cash replacement flow.")
+                _(
+                    "The replaced cash cannot be edited because it is computed "
+                    "when a seller deposit or commission is validated.\n\n"
+                    "Correct that deposit or commission instead."
+                )
             )
         self._ensure_sheet_business_fields_unlocked(vals)
         vals, split_result = self._write_with_seller_partner(vals)
@@ -574,7 +614,13 @@ class CollectionVoucher(models.Model):
 
     def action_validate_seller(self):
         if any(voucher.state != "draft" for voucher in self):
-            raise UserError(_("Only draft vouchers can be validated by seller."))
+            raise UserError(
+                _(
+                    "Only draft vouchers can be validated by the seller, and "
+                    "some of these are already validated.\n\n"
+                    "Leave them out of the selection."
+                )
+            )
         with privileged("collection_audited_state"):
             return self.write({"state": "validated_seller"})
 
@@ -590,15 +636,25 @@ class CollectionVoucher(models.Model):
         check_collection_role(
             self.env,
             COLLECTION_USER_GROUP,
-            _("Only Collections Users can send vouchers back to draft."),
+            _(
+                "Only Collections Users can send vouchers back to draft.\n\n"
+                "Ask a Collections User to do it."
+            ),
         )
         if any(voucher.state == "draft" for voucher in self):
-            raise UserError(_("Only validated vouchers can go back to draft."))
+            raise UserError(
+                _(
+                    "Only validated vouchers can go back to draft, and some of "
+                    "these are already in draft.\n\n"
+                    "Leave them out of the selection."
+                )
+            )
         if any(self._sheet_is_frozen(voucher.sheet_id) for voucher in self):
             raise UserError(
                 _(
-                    "A voucher can only go back to draft while its collection "
-                    "sheet is open or submitted. Reset the sheet to open first."
+                    "The voucher cannot go back to draft because its collection "
+                    "sheet is no longer open or submitted.\n\n"
+                    "Use the Reset to Open button on the sheet first."
                 )
             )
         self._reverse_cash_replacement()
@@ -609,9 +665,10 @@ class CollectionVoucher(models.Model):
         if replaced:
             raise UserError(
                 _(
-                    "Cash %s is replaced by a seller deposit or commission. Send "
-                    "that voucher back to draft first.",
-                    ", ".join(replaced.mapped("name")),
+                    "This cash cannot go back to draft because it is replaced by "
+                    "a seller deposit or commission:\n%s\n\n"
+                    "Send that deposit or commission back to draft first.",
+                    bullet_list(replaced.mapped("name")),
                 )
             )
         with privileged("collection_audited_state"):
@@ -630,21 +687,27 @@ class CollectionVoucher(models.Model):
         check_collection_role(
             self.env,
             COLLECTION_USER_GROUP,
-            _("Only Collections Users can remove vouchers from a sheet."),
+            _(
+                "Only Collections Users can remove vouchers from a sheet.\n\n"
+                "Ask a Collections User to do it."
+            ),
         )
         loose = self.filtered(lambda voucher: not voucher.sheet_id)
         if loose:
             raise UserError(
                 _(
-                    "Voucher %s is not on a collection sheet.",
-                    ", ".join(loose.mapped("name")),
+                    "These vouchers are not on a collection sheet, so they "
+                    "cannot be removed from one:\n%s\n\n"
+                    "Leave them out of the selection.",
+                    bullet_list(loose.mapped("name")),
                 )
             )
         if any(self._sheet_is_frozen(voucher.sheet_id) for voucher in self):
             raise UserError(
                 _(
-                    "A voucher can only be removed while its collection sheet "
-                    "is open or submitted."
+                    "The voucher cannot be removed because its collection sheet "
+                    "is no longer open or submitted.\n\n"
+                    "Use the Reset to Open button on the sheet first."
                 )
             )
         self._raise_if_in_cash_swap()
@@ -660,7 +723,12 @@ class CollectionVoucher(models.Model):
         seller = self._seller_for_sheet_action()
         companies = self.mapped("company_id")
         if len(companies) != 1:
-            raise UserError(_("All selected vouchers must belong to the same company."))
+            raise UserError(
+                _(
+                    "The selected vouchers belong to different companies.\n\n"
+                    "Select vouchers of a single company."
+                )
+            )
         company = companies
         Sheet = self.env["collection.sheet"]
         Sheet._raise_if_seller_has_open_sheet(seller, company)
@@ -680,12 +748,30 @@ class CollectionVoucher(models.Model):
         if not self:
             raise UserError(_("Select at least one payment voucher."))
         if any(not voucher.seller_id for voucher in self):
-            raise UserError(_("All selected vouchers must have a seller."))
+            raise UserError(
+                _(
+                    "Some of the selected vouchers have no seller, so a sheet "
+                    "cannot be created.\n\n"
+                    "Set the seller on those vouchers first."
+                )
+            )
         sellers = self.mapped("seller_id")
         if len(sellers) != 1:
-            raise UserError(_("All selected vouchers must belong to the same seller."))
+            raise UserError(
+                _(
+                    "The selected vouchers belong to different sellers, and each "
+                    "sheet is for one seller.\n\n"
+                    "Select vouchers of a single seller."
+                )
+            )
         if any(voucher.sheet_id for voucher in self):
-            raise UserError(_("Selected vouchers must not already belong to a sheet."))
+            raise UserError(
+                _(
+                    "Some of the selected vouchers are already on a collection "
+                    "sheet.\n\n"
+                    "Select only vouchers without a sheet."
+                )
+            )
         return sellers
 
     @api.private
@@ -766,8 +852,9 @@ class CollectionVoucher(models.Model):
         if any(value.receipt_id.state == "issued" for value in values):
             raise UserError(
                 _(
-                    "Voucher %s has money on an issued collection receipt, so "
-                    "its customer cannot change.",
+                    "The customer of voucher %s cannot be changed because its "
+                    "money is on an issued collection receipt.\n\n"
+                    "Issued receipts are final.",
                     self.name,
                 )
             )
@@ -777,8 +864,9 @@ class CollectionVoucher(models.Model):
         ):
             raise UserError(
                 _(
-                    "Voucher %s is part of a cash swap. Send the seller deposit "
-                    "or commission back to draft before changing its customer.",
+                    "The customer of voucher %s cannot be changed because it is "
+                    "part of a cash swap.\n\n"
+                    "Send the seller deposit or commission back to draft first.",
                     self.name,
                 )
             )
@@ -872,8 +960,9 @@ class CollectionVoucher(models.Model):
             if receipt.state == "issued":
                 raise UserError(
                     _(
-                        "Voucher %s cannot keep its raised amount on account on "
-                        "an issued collection receipt.",
+                        "The amount of voucher %s cannot be raised because the extra "
+                        "money would go to an issued collection receipt.\n\n"
+                        "Issued receipts are final.",
                         voucher.name,
                     )
                 )
@@ -891,8 +980,10 @@ class CollectionVoucher(models.Model):
         if receipt.state == "issued":
             raise UserError(
                 _(
-                    "Voucher %s cannot move its money to an issued collection "
-                    "receipt of its new customer.",
+                    "The customer of voucher %s cannot be changed because its "
+                    "money would go to an issued collection receipt of the new "
+                    "customer.\n\n"
+                    "Issued receipts are final.",
                     self.name,
                 )
             )
@@ -949,7 +1040,14 @@ class CollectionVoucher(models.Model):
                 continue
             remaining = replacer._replace_cash_off_receipts(remaining)
             if currency.compare_amounts(remaining, 0.0) > 0:
-                raise UserError(_("Seller commission exceeds replaceable cash."))
+                raise UserError(
+                    _(
+                        "The seller commission is higher than the cash left on the "
+                        "sheet to cover it.\n\n"
+                        "Lower the commission withheld, or check the cash vouchers "
+                        "and seller deposits."
+                    )
+                )
 
     @api.private
     def _replace_cash_off_receipts(self, remaining):
@@ -1115,10 +1213,10 @@ class CollectionVoucher(models.Model):
         if swapped:
             raise UserError(
                 _(
-                    "Vouchers %s are part of a cash swap and must stay on their "
-                    "collection sheet. Send the seller deposit or commission back "
-                    "to draft first.",
-                    ", ".join(swapped.mapped("name")),
+                    "These vouchers must stay on their collection sheet because "
+                    "they are part of a cash swap:\n%s\n\n"
+                    "Send the seller deposit or commission back to draft first.",
+                    bullet_list(swapped.mapped("name")),
                 )
             )
 
@@ -1193,7 +1291,11 @@ class CollectionVoucher(models.Model):
         target = vals["state"]
         if target == "validated_collections":
             raise UserError(
-                _("Validated by Collections is only available via Document Review.")
+                _(
+                    "A voucher cannot be set to Validated by Collections by hand "
+                    "because its proof must be reviewed.\n\n"
+                    "Approve it in Document Review, from its collection sheet."
+                )
             )
         if target == "validated_seller":
             if "message_main_attachment_id" in vals:
@@ -1218,7 +1320,11 @@ class CollectionVoucher(models.Model):
     @api.private
     def _closed_membership_user_error(self):
         return UserError(
-            _("Closed collection sheets cannot change membership. Reopen first.")
+            _(
+                "Vouchers cannot be added or removed because the collection "
+                "sheet is no longer open or submitted.\n\n"
+                "Use the Reset to Open button on the sheet first."
+            )
         )
 
     @api.private
@@ -1257,8 +1363,9 @@ class CollectionVoucher(models.Model):
         if any(self._sheet_is_frozen(voucher.sheet_id) for voucher in self):
             raise UserError(
                 _(
-                    "Voucher fields cannot be changed while the collection "
-                    "sheet is not open."
+                    "This voucher cannot be edited because its collection sheet "
+                    "is no longer open or submitted.\n\n"
+                    "Use the Reset to Open button on the sheet first."
                 )
             )
 
@@ -1287,8 +1394,9 @@ class CollectionVoucher(models.Model):
             if touches_proof and old_proof and not new_proof:
                 raise UserError(
                     _(
-                        "Validated vouchers must keep their designated proof. "
-                        "Replace it instead to send the voucher back to "
+                        "The proof of a validated voucher cannot be removed because "
+                        "the validation depends on it.\n\n"
+                        "Replace the file instead: the voucher then goes back to "
                         "Document Review."
                     )
                 )
@@ -1302,9 +1410,10 @@ class CollectionVoucher(models.Model):
                 )
                 raise UserError(
                     _(
-                        "Validated vouchers cannot change %(fields)s. Replace the "
-                        "designated proof to send the voucher back to Document "
-                        "Review, and correct it there.",
+                        "This voucher is already validated, so these fields cannot "
+                        "be changed: %(fields)s.\n\n"
+                        "Replace its proof file to send it back to Document Review, "
+                        "and correct it there.",
                         fields=labels,
                     )
                 )
@@ -1333,7 +1442,17 @@ class CollectionVoucher(models.Model):
             total = sum(voucher.receipt_value_ids.mapped("amount"))
             if voucher.currency_id.compare_amounts(total, voucher.amount or 0.0) > 0:
                 raise ValidationError(
-                    _("Receipt values for a voucher cannot exceed the voucher amount.")
+                    _(
+                        "Voucher %(voucher)s is worth %(amount)s, but the receipts "
+                        "use %(used)s of it.\n\n"
+                        "Lower the amounts on the receipts, or correct the voucher "
+                        "amount.",
+                        voucher=voucher.name,
+                        amount=format_amount(
+                            self.env, voucher.amount or 0.0, voucher.currency_id
+                        ),
+                        used=format_amount(self.env, total, voucher.currency_id),
+                    )
                 )
 
     @api.constrains("amount", "document_type")
@@ -1369,15 +1488,19 @@ class CollectionVoucher(models.Model):
             payment = voucher.check_payment_date
             if issue and payment and issue > payment:
                 raise ValidationError(
-                    _("Check issue date cannot be after the check payment date.")
+                    _(
+                        "The check issue date is after its payment date.\n\n"
+                        "Correct one of the two dates."
+                    )
                 )
             if voucher.check_type == "deferred" and (
                 not issue or not payment or payment <= issue
             ):
                 raise ValidationError(
                     _(
-                        "A deferred check must have a payment date strictly "
-                        "after the issue date."
+                        "A deferred check needs a payment date later than its issue "
+                        "date.\n\n"
+                        "Complete both dates, or change the check type."
                     )
                 )
 
@@ -1386,9 +1509,19 @@ class CollectionVoucher(models.Model):
         for voucher in self:
             today = fields.Date.context_today(voucher)
             if voucher.voucher_date and voucher.voucher_date > today:
-                raise ValidationError(_("Voucher date cannot be in the future."))
+                raise ValidationError(
+                    _(
+                        "The voucher date is in the future.\n\n"
+                        "Enter today's date or an earlier one."
+                    )
+                )
             if voucher.check_issue_date and voucher.check_issue_date > today:
-                raise ValidationError(_("Check issue date cannot be in the future."))
+                raise ValidationError(
+                    _(
+                        "The check issue date is in the future.\n\n"
+                        "Enter today's date or an earlier one."
+                    )
+                )
 
     @api.constrains("partner_id", "allocation_id")
     def _check_voucher_allocation_partner(self):
@@ -1396,7 +1529,11 @@ class CollectionVoucher(models.Model):
             allocation = voucher.allocation_id
             if allocation and voucher.partner_id != allocation.partner_id:
                 raise UserError(
-                    _("Voucher customer must match the allocation customer.")
+                    _(
+                        "The voucher and its allocation have different customers.\n\n"
+                        "Use the same customer on both, or remove the voucher from "
+                        "the allocation."
+                    )
                 )
 
     @api.constrains("sheet_id", "allocation_id")
@@ -1411,7 +1548,12 @@ class CollectionVoucher(models.Model):
             allocation = voucher.allocation_id
             if allocation and allocation.sheet_id != voucher.sheet_id:
                 raise ValidationError(
-                    _("Allocation vouchers must belong to the allocation sheet.")
+                    _(
+                        "The allocation and its vouchers are on different collection "
+                        "sheets.\n\n"
+                        "Move the voucher to the allocation's sheet, or remove it "
+                        "from the allocation."
+                    )
                 )
 
     @api.constrains("sheet_id")
@@ -1426,8 +1568,10 @@ class CollectionVoucher(models.Model):
             if sheets and sheets != voucher.sheet_id:
                 raise ValidationError(
                     _(
-                        "Receipt values must use vouchers from the same "
-                        "collection sheet."
+                        "The voucher and the receipt that uses it are on different "
+                        "collection sheets.\n\n"
+                        "Use a voucher of the receipt's sheet, or remove the voucher "
+                        "from the receipt first."
                     )
                 )
 
@@ -1438,10 +1582,20 @@ class CollectionVoucher(models.Model):
                 continue
             if not voucher.seller_id:
                 raise ValidationError(
-                    _("A voucher assigned to a sheet must have a seller.")
+                    _(
+                        "A voucher on a collection sheet needs a seller.\n\n"
+                        "Choose the seller, or remove the voucher from the sheet."
+                    )
                 )
             if voucher.seller_id != voucher.sheet_id.seller_id:
-                raise ValidationError(_("Voucher seller must match the sheet seller."))
+                raise ValidationError(
+                    _(
+                        "The voucher and its collection sheet have different "
+                        "sellers.\n\n"
+                        "Choose a sheet of the voucher's seller, or correct the "
+                        "seller of the voucher."
+                    )
+                )
 
     @api.model
     @api.private
@@ -1460,7 +1614,11 @@ class CollectionVoucher(models.Model):
                 continue
             if not self._normalize_instrument_number(voucher.check_number):
                 raise ValidationError(
-                    _("Check number is required for check and echeck vouchers.")
+                    _(
+                        "Check and e-check vouchers need a check number to detect "
+                        "duplicates.\n\n"
+                        "Complete the Check Number field."
+                    )
                 )
 
     @api.constrains("to_account_bank_id", "company_id")
@@ -1472,8 +1630,10 @@ class CollectionVoucher(models.Model):
             if bank.partner_id != voucher.company_id.partner_id:
                 raise ValidationError(
                     _(
-                        "Destination bank account must be one of the "
-                        "company's own registered bank accounts."
+                        "The destination account is not one of the company's bank "
+                        "accounts.\n\n"
+                        "Choose one of them, or add this one from Bank Accounts in "
+                        "Collection Settings."
                     )
                 )
 
@@ -1530,8 +1690,10 @@ class CollectionVoucher(models.Model):
         if duplicate:
             raise ValidationError(
                 _(
-                    "Check number %(number)s is already registered on "
-                    "voucher %(name)s.",
+                    "Check number %(number)s is already registered on voucher "
+                    "%(name)s.\n\n"
+                    "Correct the number, or delete this voucher if it was loaded "
+                    "twice.",
                     number=check_number,
                     name=duplicate[0].name,
                 )
@@ -1556,8 +1718,10 @@ class CollectionVoucher(models.Model):
         if duplicate:
             raise ValidationError(
                 _(
-                    "Voucher number %(number)s is already registered on "
-                    "voucher %(name)s.",
+                    "Voucher number %(number)s is already registered on voucher "
+                    "%(name)s.\n\n"
+                    "Correct the number, or delete this voucher if it was loaded "
+                    "twice.",
                     number=voucher_number,
                     name=duplicate[0].name,
                 )
@@ -1583,8 +1747,10 @@ class CollectionVoucher(models.Model):
         if duplicate:
             raise ValidationError(
                 _(
-                    "Retention certificate %(number)s is already "
-                    "registered on voucher %(name)s.",
+                    "Retention certificate %(number)s is already registered on "
+                    "voucher %(name)s.\n\n"
+                    "Correct the number, or delete this voucher if it was loaded "
+                    "twice.",
                     number=voucher_number,
                     name=duplicate[0].name,
                 )
@@ -1718,7 +1884,12 @@ class CollectionVoucher(models.Model):
     @api.ondelete(at_uninstall=False)
     def _unlink_if_draft(self):
         if any(voucher.state != "draft" for voucher in self):
-            raise UserError(_("You can only delete vouchers in the Draft state."))
+            raise UserError(
+                _(
+                    "Only draft vouchers can be deleted.\n\n"
+                    "Use the Back to Draft button on the voucher first."
+                )
+            )
         if any(
             not self._allocation_is_draft_or_unset(voucher.allocation_id)
             for voucher in self
@@ -1732,8 +1903,9 @@ class CollectionVoucher(models.Model):
     def _allocation_membership_user_error(self):
         return UserError(
             _(
-                "Allocation membership can only change when the current "
-                "and target allocations are draft or unset."
+                "The voucher cannot enter or leave an allocation that is "
+                "already confirmed.\n\n"
+                "Use the Reset to Open button on the sheet first."
             )
         )
 
@@ -1790,8 +1962,9 @@ class CollectionVoucher(models.Model):
         if not (mime.startswith("image/") or mime == "application/pdf"):
             raise UserError(
                 self.env._(
-                    "Attachment must be an image or a PDF "
-                    "(detected type: %(mimetype)s).",
+                    "The file cannot be used as proof because it is not an image "
+                    "or a PDF (detected type: %(mimetype)s).\n\n"
+                    "Attach a photo or a PDF instead.",
                     mimetype=mime or "unknown",
                 )
             )
@@ -1812,7 +1985,10 @@ class CollectionVoucher(models.Model):
         check_collection_role(
             self.env,
             COLLECTION_USER_GROUP,
-            self.env._("Only Collections Users can review documents."),
+            self.env._(
+                "Only Collections Users can review documents.\n\n"
+                "Ask an administrator to give you the Collections User role."
+            ),
         )
 
     @api.model
@@ -1859,25 +2035,38 @@ class CollectionVoucher(models.Model):
     @api.private
     def _ensure_document_review_enabled(self):
         if not self.env.company._document_review_enabled():
-            raise UserError(self.env._("Document Review is not enabled."))
+            raise UserError(
+                self.env._(
+                    "Document Review is turned off for this company.\n\n"
+                    "A Collections Manager can enable it in Collection Settings."
+                )
+            )
 
     @api.private
     def _require_review_sheet(self, sheet_id):
         self._ensure_document_review_enabled()
         if isinstance(sheet_id, bool) or not isinstance(sheet_id, int) or sheet_id <= 0:
             raise UserError(
-                self.env._("A valid collection sheet is required for Document Review.")
+                self.env._(
+                    "Document Review could not find the collection sheet.\n\n"
+                    "Open the sheet and use its Document Review button."
+                )
             )
         sheet = self.env["collection.sheet"].browse(sheet_id)
         if not sheet.exists():
             raise UserError(
-                self.env._("A valid collection sheet is required for Document Review.")
+                self.env._(
+                    "Document Review could not find the collection sheet.\n\n"
+                    "Open the sheet and use its Document Review button."
+                )
             )
         if sheet.state not in ADMIN_EDITABLE_SHEET_STATES:
             raise UserError(
                 self.env._(
-                    "Document Review is only available on open or submitted "
-                    "collection sheets."
+                    "Document Review is only available while the collection "
+                    "sheet is open or submitted.\n\n"
+                    "To review its vouchers again, use the Reset to Open button "
+                    "on the sheet."
                 )
             )
         return sheet
@@ -1888,7 +2077,9 @@ class CollectionVoucher(models.Model):
         if self.sheet_id != sheet:
             raise UserError(
                 self.env._(
-                    "This voucher does not belong to the selected collection sheet."
+                    "This voucher is no longer on the collection sheet under "
+                    "review.\n\n"
+                    "Reload the page to update the list."
                 )
             )
 
@@ -1898,12 +2089,18 @@ class CollectionVoucher(models.Model):
             return
         attachment = self.env["ir.attachment"].browse(attachment_id)
         if not attachment.exists():
-            raise UserError(self.env._("Designated proof attachment was not found."))
+            raise UserError(
+                self.env._(
+                    "The proof file was not found; it may have been deleted.\n\n"
+                    "Attach it again."
+                )
+            )
         if not self._is_designated_proof_mimetype(attachment):
             raise UserError(
                 self.env._(
-                    "Attachment must be an image or a PDF "
-                    "(detected type: %(mimetype)s).",
+                    "The file cannot be used as proof because it is not an image "
+                    "or a PDF (detected type: %(mimetype)s).\n\n"
+                    "Attach a photo or a PDF instead.",
                     mimetype=attachment.mimetype or "unknown",
                 )
             )
@@ -1969,8 +2166,9 @@ class CollectionVoucher(models.Model):
         if sheet.state in FROZEN_SHEET_STATES and (old_proof or reopens):
             raise UserError(
                 _(
-                    "The designated proof of a voucher on a closed or cancelled "
-                    "collection sheet cannot change."
+                    "The proof of this voucher cannot be changed because its "
+                    "collection sheet is closed or cancelled.\n\n"
+                    "Use the Reset to Open button on the sheet first."
                 )
             )
         if self.state != "validated_collections" or not self._sheet_is_frozen(sheet):
@@ -1978,17 +2176,17 @@ class CollectionVoucher(models.Model):
         if reopens:
             raise UserError(
                 _(
-                    "A validated voucher cannot go back to Document Review "
-                    "once its collection sheet is past Submitted. Cancel and "
-                    "reinstate the sheet first."
+                    "The proof cannot be replaced because the collection sheet "
+                    "is past Submitted and the new file could not be reviewed.\n\n"
+                    "Cancel and reinstate the sheet first."
                 )
             )
         if not new_proof and self.document_type not in CONFIRM_REVIEW_EXEMPT_TYPES:
             raise UserError(
                 _(
-                    "A validated voucher keeps its designated proof once its "
-                    "collection sheet is past Submitted: a new one could not be "
-                    "reviewed. Cancel and reinstate the sheet first."
+                    "The proof cannot be removed because the voucher is "
+                    "validated and its collection sheet is past Submitted.\n\n"
+                    "Cancel and reinstate the sheet first."
                 )
             )
 
@@ -2046,7 +2244,14 @@ class CollectionVoucher(models.Model):
     def _ensure_review_eligible(self):
         self.ensure_one()
         if not self._is_review_eligible():
-            raise UserError(self.env._("This voucher is not eligible for review."))
+            raise UserError(
+                self.env._(
+                    "This voucher cannot be reviewed because it is not waiting "
+                    "for review.\n\n"
+                    "Check that it is validated by the seller and has a proof "
+                    "file."
+                )
+            )
 
     @api.private
     def _is_review_eligible(self):

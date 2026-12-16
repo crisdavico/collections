@@ -5,6 +5,8 @@ from odoo import Command, api, fields, models
 from odoo.exceptions import AccessError, UserError
 from odoo.tools.translate import _
 
+from ..models.collection_common import bullet_list
+
 
 class CollectionCompanySettings(models.TransientModel):
     _name = "collection.company.settings"
@@ -46,13 +48,26 @@ class CollectionCompanySettings(models.TransientModel):
             self.env.user.has_group("collection.group_collection_manager")
             or self.env.user.has_group("base.group_system")
         ):
-            raise AccessError(_("Only Collections Managers can configure collections."))
+            raise AccessError(
+                _(
+                    "Only Collections Managers can change the collection "
+                    "settings.\n\n"
+                    "Ask a Collections Manager to make the change."
+                )
+            )
         company = self.company_id
         if (
             company not in self.env.companies
             or company not in self.env.user.company_ids
         ):
-            raise AccessError(_("You cannot configure collections for this company."))
+            raise AccessError(
+                _(
+                    "You cannot change the collection settings of a company you "
+                    "are not working in.\n\n"
+                    "Select that company in the company switcher. If it is not "
+                    "listed, ask an administrator for access."
+                )
+            )
         company.check_access("read")
         return company
 
@@ -69,7 +84,14 @@ class CollectionCompanySettings(models.TransientModel):
             vals.get("company_id") or self.env.company.id
         )
         if company not in self.env.companies:
-            raise AccessError(_("You cannot configure collections for this company."))
+            raise AccessError(
+                _(
+                    "You cannot change the collection settings of a company you "
+                    "are not working in.\n\n"
+                    "Select that company in the company switcher. If it is not "
+                    "listed, ask an administrator for access."
+                )
+            )
         for name in self._setting_fields():
             if name in field_names:
                 value = company[name]
@@ -111,15 +133,29 @@ class CollectionCompanySettings(models.TransientModel):
     def action_save(self):
         company = self._checked_company()
         sellers = self.enabled_seller_ids.sudo()
-        if any(seller.share or company not in seller.company_ids for seller in sellers):
+        refused = sellers.filtered(
+            lambda seller: seller.share or company not in seller.company_ids
+        )
+        if refused:
             raise UserError(
-                _("Enabled sellers must be internal users of this company.")
+                _(
+                    "These users cannot be sellers because they are not internal "
+                    "users of this company:\n%s\n\n"
+                    "Remove them from the list, or ask an administrator to fix their "
+                    "access.",
+                    bullet_list(refused.mapped("display_name")),
+                )
             )
         connector = self.collection_connector_id
         if connector:
             connector.check_access("read")
             if connector.company_id != company:
-                raise UserError(_("The connector must belong to this company."))
+                raise UserError(
+                    _(
+                        "The connector belongs to another company.\n\n"
+                        "Choose a connector of this company."
+                    )
+                )
         # The checked company and fixed field list are the entire elevated write.
         company.sudo().write(
             {
@@ -159,10 +195,20 @@ class CollectionCompanySettings(models.TransientModel):
         company = self._checked_company()
         connector = self.collection_connector_id
         if not connector:
-            raise UserError(_("Select a collection connector first."))
+            raise UserError(
+                _(
+                    "This company has no collection connector selected.\n\n"
+                    "Choose one and try again."
+                )
+            )
         connector.check_access("read")
         if connector.company_id != company:
-            raise UserError(_("The connector must belong to this company."))
+            raise UserError(
+                _(
+                    "The connector belongs to another company.\n\n"
+                    "Choose a connector of this company."
+                )
+            )
         return connector
 
     def action_open_connector_settings(self):
@@ -177,7 +223,13 @@ class CollectionCompanySettings(models.TransientModel):
             self.env.user.has_group("collection.group_collection_manager")
             or self.env.user.has_group("base.group_system")
         ):
-            raise AccessError(_("Only Collections Managers can configure collections."))
+            raise AccessError(
+                _(
+                    "Only Collections Managers can change the collection "
+                    "settings.\n\n"
+                    "Ask a Collections Manager to make the change."
+                )
+            )
         company = self.env.company
         return {
             "type": "ir.actions.act_window",

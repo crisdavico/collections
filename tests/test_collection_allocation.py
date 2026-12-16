@@ -779,7 +779,7 @@ class TestCollectionAllocation(TransactionCase):
         self.assertEqual(allocation.residual, 0.0)
         with self.assertRaises(UserError) as err:
             voucher.write({"partner_id": other.id})
-        self.assertIn("must match the allocation customer", str(err.exception))
+        self.assertIn("its allocation have different customers", str(err.exception))
         self.assertEqual(voucher.partner_id, partner)
         self.assertEqual(voucher.allocation_id, allocation)
         self.assertEqual(allocation.residual, 0.0)
@@ -802,7 +802,7 @@ class TestCollectionAllocation(TransactionCase):
         other = self._partner("ALLOC-PROJ-Q")
         with self.assertRaises(UserError) as err:
             voucher.write({"partner_id": other.id})
-        self.assertIn("must match the allocation customer", str(err.exception))
+        self.assertIn("its allocation have different customers", str(err.exception))
         self.assertEqual(allocation.residual, residual_before)
         self.assertEqual(voucher.allocation_id, allocation)
         self.assertEqual(voucher.partner_id, partner)

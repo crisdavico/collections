@@ -38,11 +38,15 @@ class CollectionConnectorCustomerBinding(models.Model):
 
     _connector_external_uniq = models.Constraint(
         "UNIQUE(connector_id, external_customer_id)",
-        "External customer id must be unique per connector.",
+        "This external customer is already linked to a contact in "
+        "this connector.\n\n"
+        "Edit the existing link instead of creating another one.",
     )
     _connector_partner_uniq = models.Constraint(
         "UNIQUE(connector_id, partner_id)",
-        "Odoo partner must be unique per connector.",
+        "This contact is already linked to another external customer "
+        "in this connector.\n\n"
+        "Choose another contact, or edit the existing link.",
     )
 
     @api.model
@@ -98,6 +102,10 @@ class CollectionConnectorCustomerBinding(models.Model):
                 connector = Connector.browse(connector_id)
                 if company_id != connector.company_id.id:
                     raise UserError(
-                        _("Binding company must match the connector company.")
+                        _(
+                            "The link and its connector belong to different "
+                            "companies.\n\n"
+                            "Choose a connector of the same company."
+                        )
                     )
         return super().create(vals_list)

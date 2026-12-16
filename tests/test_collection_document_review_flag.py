@@ -13,7 +13,10 @@ from .test_collection_payment import (
     post_voucher_proof,
 )
 
-_REVIEW_DISABLED_MSG = "Document Review is not enabled."
+_REVIEW_DISABLED_MSG = (
+    "Document Review is turned off for this company.\n\n"
+    "A Collections Manager can enable it in Collection Settings."
+)
 
 
 class TestCollectionDocumentReviewFlag(TransactionCase):

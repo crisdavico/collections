@@ -11,6 +11,7 @@ from odoo.tools.translate import _
 from .collection_common import (
     COLLECTION_USER_GROUP,
     DOCUMENT_TYPE_CODES,
+    bullet_list,
     is_privileged,
 )
 
@@ -80,13 +81,30 @@ class ResCompany(models.Model):
         if seller and not isinstance(seller, models.Model):
             seller_record = self.env["res.users"].browse(seller)
         if not seller_record:
-            raise UserError(_("A seller is required."))
+            raise UserError(
+                _(
+                    "A seller is required.\n\n"
+                    "Choose one of the company's enabled sellers."
+                )
+            )
         if seller_record not in self.enabled_seller_ids:
-            raise UserError(_("Seller is not enabled for this company."))
+            raise UserError(
+                _(
+                    "This seller is not enabled for this company.\n\n"
+                    "A Collections Manager can enable them from Sellers in "
+                    "Collection Settings."
+                )
+            )
         if document_type is not None:
             allowed_codes = set(self.allowed_document_type_ids.mapped("code"))
             if document_type not in allowed_codes:
-                raise UserError(_("Document type is not allowed for this company."))
+                raise UserError(
+                    _(
+                        "This document type is not allowed for this company.\n\n"
+                        "Choose another type, or ask a Collections Manager to allow "
+                        "it in Collection Settings."
+                    )
+                )
 
     @api.private
     def _sync_enabled_sellers_from_connector(self):
@@ -106,7 +124,11 @@ class ResCompany(models.Model):
         rows = list(connector.list_sellers().get("sellers") or [])
         if not rows:
             raise UserError(
-                _("The connector returned no sellers. Nothing was changed.")
+                _(
+                    "The connector returned no sellers, so nothing was changed.\n\n"
+                    "Check that the connected system has active sellers, then "
+                    "import again."
+                )
             )
         normalize = self.env["muk_mcp.mixin"]._collection_normalize_ar_mobile
         self._collection_validate_connector_seller_rows(rows, normalize)
@@ -154,7 +176,12 @@ class ResCompany(models.Model):
         if not connector:
             connector = self.with_context(active_test=False).collection_connector_id
         if not connector or not connector.active:
-            raise UserError(_("No active collection connector is configured."))
+            raise UserError(
+                _(
+                    "This company has no active collection connector.\n\n"
+                    "Choose one in Collection Settings."
+                )
+            )
         return connector
 
     @api.private
@@ -165,32 +192,85 @@ class ResCompany(models.Model):
         for row in rows:
             ext_id = row.get("external_seller_id") or ""
             if not ext_id:
-                raise UserError(_("Connector seller is missing an external id."))
+                raise UserError(
+                    _(
+                        "Seller %(seller)s came from the connector without an id, so "
+                        "nothing was imported.\n\n"
+                        "Complete its code in the connected system and import again.",
+                        seller=self._collection_connector_row_label(row),
+                    )
+                )
             if ext_id in seen_ext:
                 raise UserError(
-                    _("Duplicate external seller id in the connector source.")
+                    _(
+                        "The connector returned seller %(seller)s more than once, so "
+                        "nothing was imported.\n\n"
+                        "Remove the duplicate in the connected system and import "
+                        "again.",
+                        seller=self._collection_connector_row_label(row),
+                    )
                 )
             seen_ext.add(ext_id)
             try:
                 rate = float(row["commission_percent"])
             except (KeyError, TypeError, ValueError) as err:
-                raise UserError(_("Seller commission percent is invalid.")) from err
+                raise self._collection_connector_rate_error(row) from err
             if rate < 0 or rate > 100:
-                raise UserError(_("Seller commission percent is invalid."))
+                raise self._collection_connector_rate_error(row)
             row["commission_percent"] = rate
             needle = normalize(row.get("mobile"))
             if not needle:
                 continue
             if needle in seen_phones:
-                raise UserError(_("Duplicate seller phone in the connector source."))
-            seen_phones[needle] = ext_id
+                raise UserError(
+                    _(
+                        "Sellers %(first)s and %(second)s have the same phone, so "
+                        "nothing was imported.\n\n"
+                        "Give each one its own phone in the connected system and "
+                        "import again.",
+                        first=seen_phones[needle],
+                        second=self._collection_connector_row_label(row),
+                    )
+                )
+            seen_phones[needle] = self._collection_connector_row_label(row)
+
+    @api.model
+    @api.private
+    def _collection_connector_row_label(self, row):
+        """Name and id of a connector seller row, as far as it has them."""
+        name = str(row.get("name") or "").strip()
+        ext_id = str(row.get("external_seller_id") or "").strip()
+        if name and ext_id:
+            return f"{name} ({ext_id})"
+        return name or ext_id or "?"
+
+    @api.private
+    def _collection_connector_rate_error(self, row):
+        return UserError(
+            _(
+                "The commission of seller %(seller)s is not a percentage between 0 "
+                "and 100, so nothing was imported.\n\n"
+                "Correct it in the connected system and import again.",
+                seller=self._collection_connector_row_label(row),
+            )
+        )
 
     @api.private
     def _collection_claim_seller_user(self, assigned, user, ext_id):
         """Record that ext_id maps to user; abort if another row already claimed it."""
         previous = assigned.get(user.id)
         if previous and previous != ext_id:
-            raise UserError(_("Two connector sellers map to the same Odoo user."))
+            raise UserError(
+                _(
+                    "Sellers %(first)s and %(second)s of the connector match the same "
+                    "Odoo user, %(user)s, so nothing was imported.\n\n"
+                    "Check the phone of each seller and the user each one is linked "
+                    "to.",
+                    first=previous,
+                    second=ext_id,
+                    user=user.display_name,
+                )
+            )
         assigned[user.id] = ext_id
         return user
 
@@ -211,7 +291,15 @@ class ResCompany(models.Model):
             binding = existing_bindings.get(ext_id)
             if binding:
                 if self not in binding.user_id.company_ids:
-                    raise UserError(_("A seller binding belongs to another company."))
+                    raise UserError(
+                        _(
+                            "Seller %(seller)s is linked to a user without access to "
+                            "this company, so nothing was imported.\n\n"
+                            "An administrator must give that user access to the "
+                            "company, or link the seller to another user.",
+                            seller=self._collection_connector_row_label(row),
+                        )
+                    )
                 user = self._collection_claim_seller_user(
                     assigned, binding.user_id, ext_id
                 )
@@ -220,7 +308,16 @@ class ResCompany(models.Model):
             needle = normalize(row.get("mobile"))
             matches = phone_index.get(needle, empty) if needle else empty
             if len(matches) > 1:
-                raise UserError(_("Multiple Odoo users share the same seller phone."))
+                raise UserError(
+                    _(
+                        "Seller %(seller)s cannot be matched because several Odoo "
+                        "users have the same phone, so nothing was imported:\n"
+                        "%(users)s\n\n"
+                        "Leave that phone on a single user and import again.",
+                        seller=self._collection_connector_row_label(row),
+                        users=bullet_list(matches.mapped("display_name")),
+                    )
+                )
             if len(matches) == 1:
                 user = self._collection_claim_seller_user(assigned, matches, ext_id)
                 resolved.append((ext_id, user))

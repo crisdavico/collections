@@ -104,7 +104,7 @@ class CollectionSheetReport(models.Model):
 
     _commission_percent_range = models.Constraint(
         "CHECK(commission_percent >= 0 AND commission_percent <= 100)",
-        "Seller commission percent must be between 0 and 100.",
+        "The seller commission must be a percentage between 0 and 100.",
     )
 
     @api.model
@@ -170,8 +170,9 @@ class CollectionSheetReport(models.Model):
         if any("cash_on_hand" in vals for vals in vals_list):
             raise UserError(
                 _(
-                    "Cash to Administration is computed from the sheet vouchers "
-                    "and the commission withheld; it cannot be written."
+                    "Cash to Administration cannot be edited because it is "
+                    "computed from the vouchers and the commission withheld.\n\n"
+                    "Correct those values instead."
                 )
             )
         pending = [
@@ -206,8 +207,9 @@ class CollectionSheetReport(models.Model):
         if "cash_on_hand" in vals:
             raise UserError(
                 _(
-                    "Cash to Administration is computed from the sheet vouchers "
-                    "and the commission withheld; it cannot be written."
+                    "Cash to Administration cannot be edited because it is "
+                    "computed from the vouchers and the commission withheld.\n\n"
+                    "Correct those values instead."
                 )
             )
         if (
@@ -217,13 +219,19 @@ class CollectionSheetReport(models.Model):
         ):
             raise UserError(
                 _(
-                    "Seller-declared commission withheld can only be changed on "
-                    "a submitted collection sheet."
+                    "The commission withheld can only be changed on a submitted "
+                    "collection sheet.\n\n"
+                    "If the sheet is past that step, use the Reset to Open "
+                    "button and close it again."
                 )
             )
         if rates and any(sheet.state in FROZEN_SHEET_STATES for sheet in self):
             raise UserError(
-                _("Closed collection sheets cannot change the reconciliation inputs.")
+                _(
+                    "The commission percentage of a closed or cancelled "
+                    "collection sheet cannot be changed.\n\n"
+                    "Use the Reset to Open button on the sheet first."
+                )
             )
         result = super().write(vals)
         if declarations:
@@ -238,7 +246,12 @@ class CollectionSheetReport(models.Model):
         for sheet in self:
             currency = sheet.currency_id
             if currency.compare_amounts(sheet.commission_withheld or 0.0, 0.0) < 0:
-                raise ValidationError(_("The withheld commission cannot be negative."))
+                raise ValidationError(
+                    _(
+                        "The commission withheld cannot be negative.\n\n"
+                        "Enter zero if the seller kept no cash."
+                    )
+                )
 
     @api.depends(
         "allocation_ids.line_ids.amount_applied",
@@ -335,7 +348,11 @@ class CollectionSheetReport(models.Model):
         currencies = self.allocation_ids.currency_id
         if len(currencies) > 1:
             raise UserError(
-                _("Collection sheet report does not support mixed currencies.")
+                _(
+                    "The report cannot be generated because this sheet has "
+                    "allocations in different currencies.\n\n"
+                    "Keep a single currency on each sheet."
+                )
             )
         currency = self._collection_report_currency()
         partners = self.allocation_ids.partner_id | self.voucher_ids.partner_id

@@ -142,8 +142,10 @@ export class DocumentReviewAction extends Component {
     const sheetId = this.reviewSheetId;
     if (!sheetId) {
       this.notification.add(
-        _t("A valid collection sheet is required for Document Review."),
-        {type: "danger"}
+        _t(
+          "Document Review could not find the collection sheet.\n\nOpen the sheet and use its Document Review button."
+        ),
+        {type: "danger", className: "o_collection_multiline_notification"}
       );
       this.state.items = [];
       this.state.index = 0;
@@ -223,8 +225,10 @@ export class DocumentReviewAction extends Component {
     const sheetId = this.reviewSheetId;
     if (!sheetId) {
       this.notification.add(
-        _t("A valid collection sheet is required for Document Review."),
-        {type: "danger"}
+        _t(
+          "Document Review could not find the collection sheet.\n\nOpen the sheet and use its Document Review button."
+        ),
+        {type: "danger", className: "o_collection_multiline_notification"}
       );
       return;
     }
@@ -397,7 +401,10 @@ export class DocumentReviewAction extends Component {
   }
 
   notifyError(error) {
-    this.notification.add(rpcErrorMessage(error), {type: "danger"});
+    this.notification.add(rpcErrorMessage(error), {
+      type: "danger",
+      className: "o_collection_multiline_notification",
+    });
   }
 }
 

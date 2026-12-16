@@ -295,7 +295,9 @@ class TestCollectionAllocationDebtPicker(TransactionCase):
         self.assertEqual(allocation.state, "draft")
         with self.assertRaises(UserError) as err:
             allocation.action_open_debt_picker()
-        self.assertIn("cannot change allocation membership", str(err.exception))
+        self.assertIn(
+            "closed or cancelled collection sheet cannot be changed", str(err.exception)
+        )
         overdue = allocation.line_ids.filtered(
             lambda line: line.external_invoice_id == "inv-bound-overdue"
         )
@@ -312,7 +314,7 @@ class TestCollectionAllocationDebtPicker(TransactionCase):
         with self.assertRaises(UserError) as err:
             allocation.action_open_debt_picker()
         self.assertIn(
-            "Confirmed allocations cannot change membership",
+            "it was confirmed when its collection sheet was closed",
             str(err.exception),
         )
 

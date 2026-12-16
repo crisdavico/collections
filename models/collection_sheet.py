@@ -5,7 +5,7 @@ import uuid
 
 from odoo import api, fields, models
 from odoo.exceptions import UserError
-from odoo.tools import SQL
+from odoo.tools import SQL, format_amount
 from odoo.tools.translate import _
 
 from .collection_common import (
@@ -17,6 +17,7 @@ from .collection_common import (
     DOCUMENT_KIND_SELECTION,
     SELLER_DECLARATION_STATES,
     SELLER_SHEET_STATES,
+    bullet_list,
     check_collection_role,
     is_privileged,
     privileged,
@@ -187,15 +188,28 @@ class CollectionSheet(models.Model):
 
     @api.private
     def _raise_if_seller_has_open_sheet(self, seller, company):
-        if self._open_sheets_for_seller(seller, company):
-            raise UserError(_("This seller already has an open collection sheet."))
+        opens = self._open_sheets_for_seller(seller, company)
+        if opens:
+            raise UserError(
+                _(
+                    "This seller already has an open collection sheet: %s.\n\n"
+                    "Use that sheet, or close it before creating a new one.",
+                    opens[:1].name,
+                )
+            )
 
     @api.private
     def _resolve_open_sheet_id_for_create(self, seller_id, company_id):
         self._lock_open_sheet_for_seller(seller_id, company_id)
         opens = self._open_sheets_for_seller(seller_id, company_id)
         if len(opens) > 1:
-            raise UserError(_("This seller has more than one open collection sheet."))
+            raise UserError(
+                _(
+                    "This seller has more than one open collection sheet, so the "
+                    "right one cannot be chosen.\n\n"
+                    "Close or delete the extra sheets and try again."
+                )
+            )
         if len(opens) == 1:
             return opens.id
         return self.create({"seller_id": seller_id, "company_id": company_id}).id
@@ -218,13 +232,22 @@ class CollectionSheet(models.Model):
             if "voucher_ids" in vals:
                 vals["voucher_ids"] = sanitize_voucher_commands(vals["voucher_ids"])
             if vals.get("state") and vals["state"] not in SELLER_SHEET_STATES:
-                raise UserError(_("Collection sheets can only be created in Open."))
+                raise UserError(
+                    _(
+                        "A new collection sheet always starts as Open.\n\n"
+                        "Create it first, then use its buttons to move it forward."
+                    )
+                )
             seller_id = vals.get("seller_id")
             if seller_id:
                 key = (company_id, seller_id)
                 if key in opening_keys:
                     raise UserError(
-                        _("This seller already has an open collection sheet.")
+                        _(
+                            "A seller can have only one open collection sheet at a "
+                            "time.\n\n"
+                            "Create a single sheet for each seller."
+                        )
                     )
                 self._lock_open_sheet_for_seller(seller_id, company_id)
                 self._raise_if_seller_has_open_sheet(seller_id, company_id)
@@ -235,7 +258,13 @@ class CollectionSheet(models.Model):
         if _ERP_ENTRY_FIELDS & set(vals) and not is_privileged(ERP_ENTRY_SCOPE):
             self._raise_erp_entry_locked()
         if "seller_id" in vals:
-            raise UserError(_("The sheet seller cannot be changed."))
+            raise UserError(
+                _(
+                    "The seller of a collection sheet cannot be changed once it "
+                    "is created.\n\n"
+                    "Create a sheet for the right seller instead."
+                )
+            )
         if "company_id" in vals:
             self._ensure_company_unlocked(vals["company_id"])
         if "state" in vals and not is_privileged("collection_sheet_audited_state"):
@@ -245,8 +274,10 @@ class CollectionSheet(models.Model):
                 if target == "submitted":
                     raise UserError(
                         _(
-                            "Sheet state can only be changed via Seller Close, "
-                            "Confirm, Close, Cancel, or Reinstate."
+                            "The sheet state cannot be changed by hand because each "
+                            "step runs its own checks.\n\n"
+                            "Use the buttons on the sheet: Seller Close, Confirm, "
+                            "Close, Cancel, Reinstate or Reset to Open."
                         )
                     )
                 super().write(rest)
@@ -255,8 +286,10 @@ class CollectionSheet(models.Model):
                 return getattr(self, action_name)()
             raise UserError(
                 _(
-                    "Sheet state can only be changed via Seller Close, Confirm, "
-                    "Close, Cancel, or Reinstate."
+                    "The sheet state cannot be changed by hand because each step "
+                    "runs its own checks.\n\n"
+                    "Use the buttons on the sheet: Seller Close, Confirm, Close, "
+                    "Cancel, Reinstate or Reset to Open."
                 )
             )
         if "voucher_ids" in vals:
@@ -265,8 +298,9 @@ class CollectionSheet(models.Model):
             ):
                 raise UserError(
                     _(
-                        "Closed collection sheets cannot change membership. "
-                        "Reopen first."
+                        "Vouchers cannot be added or removed because the collection "
+                        "sheet is no longer open or submitted.\n\n"
+                        "Use the Reset to Open button on the sheet first."
                     )
                 )
             vals = dict(vals)
@@ -293,8 +327,9 @@ class CollectionSheet(models.Model):
         ):
             raise UserError(
                 _(
-                    "The company of a collection sheet with vouchers or "
-                    "allocations cannot be changed."
+                    "The company of this collection sheet cannot be changed "
+                    "because it already has vouchers or allocations.\n\n"
+                    "Create a sheet in the other company instead."
                 )
             )
 
@@ -307,7 +342,13 @@ class CollectionSheet(models.Model):
     @api.ondelete(at_uninstall=False)
     def _unlink_open_sheets_and_cascade_allocations(self):
         if any(sheet.state not in SELLER_SHEET_STATES for sheet in self):
-            raise UserError(_("Only open collection sheets can be deleted."))
+            raise UserError(
+                _(
+                    "Only open collection sheets can be deleted.\n\n"
+                    "Use the Reset to Open button before deleting this sheet, or "
+                    "cancel it to keep its history."
+                )
+            )
         # Deleting the sheet detaches its vouchers (ondelete set null).
         self.voucher_ids._raise_if_in_cash_swap()
         self.allocation_ids.unlink()
@@ -326,7 +367,11 @@ class CollectionSheet(models.Model):
             sheet.invalidate_recordset(["state", "voucher_ids"])
             if sheet.state not in SELLER_SHEET_STATES:
                 raise UserError(
-                    _("Only open collection sheets can be closed by the seller.")
+                    _(
+                        "The seller cannot close this collection sheet because it is "
+                        "no longer open.\n\n"
+                        "If it needs changes, use the Reset to Open button first."
+                    )
                 )
         self._raise_if_draft_vouchers_block_seller_close()
         for sheet in self:
@@ -335,10 +380,11 @@ class CollectionSheet(models.Model):
             elif sheet._has_collected_cash():
                 raise UserError(
                     _(
-                        "This sheet has collected cash of %(cash)s and a seller "
-                        "commission of %(commission)s: Seller Close needs "
-                        "commission_withheld, the cash the seller kept as "
-                        "commission (zero if none).",
+                        "This sheet has %(cash)s in cash and a seller commission of "
+                        "%(commission)s, so Seller Close needs to know how much cash "
+                        "the seller kept.\n\n"
+                        "Enter the commission withheld (commission_withheld), or "
+                        "zero if the seller kept nothing.",
                         cash=sheet.cash_collected or 0.0,
                         commission=sheet.commission_amount or 0.0,
                     )
@@ -380,23 +426,31 @@ class CollectionSheet(models.Model):
         self.ensure_one()
         currency = self.company_id.currency_id
         if currency.compare_amounts(withheld, 0.0) < 0:
-            raise UserError(_("commission_withheld must be zero or more."))
+            raise UserError(
+                _(
+                    "The commission withheld cannot be negative.\n\n"
+                    "Enter zero if the seller kept no cash."
+                )
+            )
         commission = self.commission_amount or 0.0
         if currency.compare_amounts(withheld, commission) > 0:
             raise UserError(
                 _(
-                    "commission_withheld cannot exceed the seller commission "
-                    "of %(amount)s.",
-                    amount=commission,
+                    "The commission withheld is higher than the seller "
+                    "commission of %(amount)s.\n\n"
+                    "Enter that amount or less.",
+                    amount=format_amount(self.env, commission, currency),
                 )
             )
         cash = max((self.cash_collected or 0.0) - (self.cash_banked or 0.0), 0.0)
         if currency.compare_amounts(withheld, cash) > 0:
             raise UserError(
                 _(
-                    "commission_withheld cannot exceed the cash collected minus "
-                    "seller deposits, %(amount)s.",
-                    amount=cash,
+                    "The commission withheld is higher than the cash the seller "
+                    "still has: %(amount)s (cash collected minus seller "
+                    "deposits).\n\n"
+                    "Enter that amount or less.",
+                    amount=format_amount(self.env, cash, currency),
                 )
             )
 
@@ -413,8 +467,15 @@ class CollectionSheet(models.Model):
         )
         if not drafts:
             return
-        names = ", ".join(drafts.mapped("name"))
-        raise UserError(_("Seller Close cannot include draft vouchers: %s", names))
+        raise UserError(
+            _(
+                "The sheet cannot be closed because these vouchers are still in "
+                "draft:\n%s\n\n"
+                "Use the Validate by Seller button on each one, or remove them from "
+                "the sheet.",
+                bullet_list(drafts.mapped("name")),
+            )
+        )
 
     def action_declare_cash(self, commission_withheld=None):
         """Declare the withheld commission; cash on hand follows by compute.
@@ -423,7 +484,14 @@ class CollectionSheet(models.Model):
         declared: the form saves the typed value before the button runs.
         """
         if any(sheet.state not in SELLER_DECLARATION_STATES for sheet in self):
-            raise UserError(_("Only submitted collection sheets can declare cash."))
+            raise UserError(
+                _(
+                    "Cash can only be declared while the collection sheet is "
+                    "submitted.\n\n"
+                    "If the sheet is still open, use the Seller Close button "
+                    "first. If it is past that step, use Reset to Open."
+                )
+            )
         vals = {
             "cash_declared_at": fields.Datetime.now(),
             "cash_declared_by": self.env.user.id,
@@ -437,14 +505,25 @@ class CollectionSheet(models.Model):
         states = set(self.mapped("state"))
         if len(states) != 1:
             raise UserError(
-                _("Seller Close and Reinstate cannot run on mixed sheet states.")
+                _(
+                    "The selected sheets are in different states, so they cannot "
+                    "be processed together.\n\n"
+                    "Select only open sheets to close them, or only cancelled "
+                    "sheets to reinstate them."
+                )
             )
         current = next(iter(states))
         if current in SELLER_SHEET_STATES:
             return self.action_seller_close()
         if current == "cancelled":
             return self.action_reinstate()
-        raise UserError(_("Only open collection sheets can be closed by the seller."))
+        raise UserError(
+            _(
+                "The seller cannot close this collection sheet because it is "
+                "no longer open.\n\n"
+                "If it needs changes, use the Reset to Open button first."
+            )
+        )
 
     @api.private
     def _check_collection_user(self):
@@ -453,7 +532,8 @@ class CollectionSheet(models.Model):
             COLLECTION_USER_GROUP,
             _(
                 "Only Collections Users can review documents or work on "
-                "collection sheets."
+                "collection sheets.\n\n"
+                "Ask an administrator to give you the Collections User role."
             ),
         )
 
@@ -462,21 +542,32 @@ class CollectionSheet(models.Model):
         check_collection_role(
             self.env,
             COLLECTION_MANAGER_GROUP,
-            _("Only Collections Managers can reinstate collection sheets."),
+            _(
+                "Only Collections Managers can reinstate collection sheets.\n\n"
+                "Ask a Collections Manager to do it."
+            ),
         )
 
     def action_confirm(self):
         self._check_collection_user()
         if any(sheet.state != "submitted" for sheet in self):
-            raise UserError(_("Only submitted sheets can be confirmed."))
+            raise UserError(
+                _(
+                    "Only submitted collection sheets can be confirmed.\n\n"
+                    "If the sheet is still open, use the Seller Close button "
+                    "first."
+                )
+            )
         for sheet in self:
             blocking = sheet._vouchers_blocking_confirm()
             if blocking:
                 raise UserError(
                     _(
-                        "Confirm requires every member voucher to be validated "
-                        "by collections: %s",
-                        ", ".join(blocking.mapped("name")),
+                        "The sheet cannot be confirmed because these vouchers "
+                        "are not validated yet:\n%s\n\n"
+                        "Approve them in Document Review, or remove them from the "
+                        "sheet. Cash only needs the Validate by Seller button.",
+                        bullet_list(blocking.mapped("name")),
                     )
                 )
             collected = sheet._cash_collected_total()
@@ -487,8 +578,9 @@ class CollectionSheet(models.Model):
             ):
                 raise UserError(
                     _(
-                        "Confirm requires Declare Cash when the sheet has "
-                        "collected cash."
+                        "The sheet cannot be confirmed because its cash was not "
+                        "declared yet.\n\n"
+                        "Use the Declare Cash button first."
                     )
                 )
             sheet._raise_if_allocations_over_applied()
@@ -686,23 +778,34 @@ class CollectionSheet(models.Model):
         offending = self._allocations_over_applied()
         if not offending:
             return
-        details = ", ".join(
-            f"{allocation.name} (applied {allocation.total_applied} "
-            f"> collected {allocation.total_vouchers})"
+        currency = self.company_id.currency_id
+        details = [
+            _(
+                "%(allocation)s: applied %(applied)s, collected %(collected)s",
+                allocation=allocation.name,
+                applied=format_amount(self.env, allocation.total_applied, currency),
+                collected=format_amount(self.env, allocation.total_vouchers, currency),
+            )
             for allocation in offending
-        )
+        ]
         raise UserError(
             _(
-                "Applied amount cannot exceed the money the vouchers actually "
-                "collected: %s",
-                details,
+                "These allocations apply more money than their vouchers "
+                "collected:\n%s\n\n"
+                "Lower the applied amounts, or add the missing vouchers.",
+                bullet_list(details),
             )
         )
 
     def action_close(self):
         self._check_collection_user()
         if any(sheet.state != "proposal" for sheet in self):
-            raise UserError(_("Only proposal sheets can be closed."))
+            raise UserError(
+                _(
+                    "Only collection sheets in Proposal can be closed.\n\n"
+                    "If the sheet is submitted, use the Confirm button first."
+                )
+            )
         for sheet in self:
             sheet._raise_if_allocations_over_applied()
         self._mark_draft_receipts_closed()
@@ -735,7 +838,11 @@ class CollectionSheet(models.Model):
             sheet.state not in ("submitted", "proposal", "closed") for sheet in self
         ):
             raise UserError(
-                _("Only submitted, proposal, or closed sheets can be cancelled.")
+                _(
+                    "Only submitted, proposal or closed sheets can be "
+                    "cancelled.\n\n"
+                    "An open sheet can be deleted instead."
+                )
             )
         self._reopen_closed_receipts()
         allocations = self.mapped("allocation_ids")
@@ -766,7 +873,13 @@ class CollectionSheet(models.Model):
     def action_reinstate(self):
         self._check_collection_manager()
         if any(sheet.state != "cancelled" for sheet in self):
-            raise UserError(_("Only cancelled sheets can be reinstated."))
+            raise UserError(
+                _(
+                    "Only cancelled sheets can be reinstated.\n\n"
+                    "To correct a sheet in another state, use the Reset to Open "
+                    "button."
+                )
+            )
         allocations = self.mapped("allocation_ids")
         with privileged("collection_sheet_audited_state"):
             result = self.write({"state": "submitted"})
@@ -791,8 +904,9 @@ class CollectionSheet(models.Model):
         if any(sheet.state not in _RESETTABLE_SHEET_STATES for sheet in self):
             raise UserError(
                 _(
-                    "Only submitted, proposal, closed, or cancelled sheets can "
-                    "be reset to open."
+                    "Some of these sheets are already open, so they cannot be "
+                    "reset to open.\n\n"
+                    "Leave the open sheets out of the selection."
                 )
             )
         for sheet in self:
@@ -807,8 +921,9 @@ class CollectionSheet(models.Model):
         if other:
             raise UserError(
                 _(
-                    "The seller already has an open sheet: %s. Close or delete "
-                    "it first.",
+                    "This sheet cannot be reopened because the seller already "
+                    "has an open one: %s.\n\n"
+                    "Close or delete that sheet first.",
                     other[:1].name,
                 )
             )
@@ -848,7 +963,11 @@ class CollectionSheet(models.Model):
         check_collection_role(
             self.env,
             COLLECTION_MANAGER_GROUP,
-            _("Only Collections Managers can mark sheets as entered in the ERP."),
+            _(
+                "Only Collections Managers can mark sheets as entered in the "
+                "ERP.\n\n"
+                "Ask a Collections Manager to do it."
+            ),
         )
 
     @api.model
@@ -856,8 +975,9 @@ class CollectionSheet(models.Model):
     def _raise_erp_entry_locked(self):
         raise UserError(
             _(
-                "The Entered in the ERP mark can only be changed with its "
-                "Mark and Unmark actions."
+                "The Entered in the ERP mark cannot be edited directly.\n\n"
+                "Use the Mark as Entered in the ERP or Unmark Entered in the "
+                "ERP buttons."
             )
         )
 
@@ -870,7 +990,11 @@ class CollectionSheet(models.Model):
         self._check_erp_entry_manager()
         if any(sheet.state != CONFIRMED_SHEET_STATE for sheet in self):
             raise UserError(
-                _("Only closed sheets can be marked as entered in the ERP.")
+                _(
+                    "Only closed sheets can be marked as entered in the ERP, "
+                    "because until then their receipts can still change.\n\n"
+                    "Close the sheet first."
+                )
             )
         if any(sheet.erp_entered_date for sheet in self):
             raise UserError(_("This sheet is already marked as entered in the ERP."))
@@ -910,8 +1034,10 @@ class CollectionSheet(models.Model):
         if self.state not in ADMIN_EDITABLE_SHEET_STATES:
             raise UserError(
                 _(
-                    "Document Review is only available on open or submitted "
-                    "collection sheets."
+                    "Document Review is only available while the collection "
+                    "sheet is open or submitted.\n\n"
+                    "To review its vouchers again, use the Reset to Open button "
+                    "on the sheet."
                 )
             )
         action = self.env["ir.actions.actions"]._for_xml_id(
@@ -939,4 +1065,9 @@ class CollectionSheet(models.Model):
     def _ensure_saved_sheet(self):
         self.ensure_one()
         if isinstance(self.id, bool) or not isinstance(self.id, int) or self.id <= 0:
-            raise UserError(_("This action requires a saved collection sheet."))
+            raise UserError(
+                _(
+                    "This action needs a saved collection sheet.\n\n"
+                    "Save the changes and try again."
+                )
+            )
