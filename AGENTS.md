@@ -600,20 +600,22 @@ docker exec -i seedian-odoo-1 odoo -d devel -u collection --stop-after-init
     `res.partner` plus `collection.connector.customer.binding`); identity assert after
     create. Order: form → seller → `request_id` replay → `_assert_new_work` → auto-sheet
     gate → classify `document_id`s (all-new create / exact set reuse continues / else
-    generic conflict) → voucher-set gates (all voucher states may allocate) → lock →
-    hash (vouchers plus receipt values, applications, and `document_kind`; MUST NOT
-    include `residual_reason`) → ERP revalidate (`balance_seen` vs fresh
-    `currency.compare_amounts`; expand outstanding zeros; cap each application at the
-    open amount without the amended allocation, same rule as `customer_debt`; keep the
-    amended lines' `erp_balance_base`) → persist (`state` omitted so default `draft`;
-    revision 1). The amend drops the old receipts before replacing the lines. Advisory
-    lock on create `(sheet, partner)`; `FOR UPDATE` on amend; amend only while
-    **draft**; PUT voucher set MUST be a superset. **Replays are seller- and
-    content-scoped:** a reused `request_id` replays (zero writes) only for the seller
-    that wrote it, the same customer binding and the same `content_hash` (bodies are
-    parsed first so content can be compared); anything else is the generic conflict,
-    never another seller's data. `UniqueViolation` → `invalidate_all()` → replay or
-    generic conflict (no ids). Success:
+    generic conflict) → voucher-set gates (all voucher states may allocate; vouchers on
+    a sheet no longer open are named with their sheet before the single-sheet gate;
+    seller-facing errors name a payment with `_collection_payment_label`, never its
+    `document_id`) → lock → hash (vouchers plus receipt values, applications, and
+    `document_kind`; MUST NOT include `residual_reason`) → ERP revalidate
+    (`balance_seen` vs fresh `currency.compare_amounts`; expand outstanding zeros; cap
+    each application at the open amount without the amended allocation, same rule as
+    `customer_debt`; keep the amended lines' `erp_balance_base`) → persist (`state`
+    omitted so default `draft`; revision 1). The amend drops the old receipts before
+    replacing the lines. Advisory lock on create `(sheet, partner)`; `FOR UPDATE` on
+    amend; amend only while **draft**; PUT voucher set MUST be a superset. **Replays are
+    seller- and content-scoped:** a reused `request_id` replays (zero writes) only for
+    the seller that wrote it, the same customer binding and the same `content_hash`
+    (bodies are parsed first so content can be compared); anything else is the generic
+    conflict, never another seller's data. `UniqueViolation` → `invalidate_all()` →
+    replay or generic conflict (no ids). Success:
     `{sheet_id, vouchers:[{id,name,state,document_id}] in submit order, allocation:{id,name,state,revision:int,total_vouchers,total_applied,residual}}`.
     MUST NOT `sudo()`. `_DISPATCH_OPS` includes `create_receipt` (unused from Close;
     Import still calls `list_sellers()` only). Errors are raised, never `{"error":...}`.

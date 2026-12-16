@@ -11,7 +11,7 @@ from psycopg2.errors import UniqueViolation
 from odoo.exceptions import AccessError, UserError
 from odoo.fields import Command
 from odoo.tests import TransactionCase
-from odoo.tools import mute_logger
+from odoo.tools import format_amount, mute_logger
 
 from odoo.addons.collection.models.collection_common import privileged
 from odoo.addons.collection.tools.collection_voucher import _DOCUMENT_TYPES
@@ -300,6 +300,9 @@ class TestCollectionMcpAllocation(TransactionCase):
         }
         payment.update(extra)
         return payment
+
+    def _money(self, voucher):
+        return format_amount(self.env, voucher.amount, voucher.currency_id)
 
     def _payments_from_vouchers(self, vouchers):
         return [
@@ -1128,7 +1131,9 @@ class TestCollectionMcpAllocation(TransactionCase):
 
     def test_voucher_already_loaded_on_a_sheet_no_longer_open_is_named(self):
         """A payment already loaded on a non-open sheet MUST be named as such."""
-        vouchers = self._create_vouchers([100.0])
+        vouchers = self._create_vouchers(
+            [100.0], voucher_number="OP-778", voucher_date="2026-12-11"
+        )
         closed = self._close_open_sheet()
         self.assertEqual(closed.state, "closed")
         self.sheet = self._create_sheet(force_new=True)
@@ -1141,10 +1146,66 @@ class TestCollectionMcpAllocation(TransactionCase):
             )
         )
         message = str(err)
-        self.assertIn(vouchers.document_id, message)
+        self.assertNotIn(vouchers.document_id, message)
+        self.assertIn(
+            f"• Bank Transfer No. OP-778 · 12/11/2026 · {self._money(vouchers)}",
+            message.splitlines(),
+        )
         self.assertIn(closed.name, message)
         self.assertIn("no longer open", message)
         self.assertNotIn("must be open in the current company", message)
+
+    def test_resent_vouchers_amending_the_open_sheet_name_their_own_sheet(self):
+        """Only the resent vouchers MUST be named, each with its own sheet."""
+        self.env.company.auto_create_sheet = True
+        on_closed = self._create_vouchers([40.0], voucher_number="OP-40")
+        closed = self._close_open_sheet()
+        self.sheet = self._create_sheet(force_new=True)
+        on_submitted = self._create_vouchers(
+            [60.0],
+            document_type="echeck",
+            check_number="00000042",
+            check_payment_date="2026-12-08",
+        )
+        submitted = self.sheet
+        advance_sheet_to(submitted, "submitted")
+        payment = self._payment(100.0)
+        first = self._call(
+            self._payload([payment], [self._applied(INVOICE_OVERDUE, 100.0)])
+        )
+        allocation = self.env["collection.allocation"].browse(first["allocation"]["id"])
+        loaded = allocation.voucher_ids
+        self.assertEqual(allocation.sheet_id.state, "open")
+        payments = self._payments_from_vouchers(loaded | on_closed | on_submitted)
+        payments[-1]["seller_confirmed"]["check_number"] = on_submitted.check_number
+        err = self._assert_user_error_no_writes(
+            lambda: self._call(
+                self._payload(
+                    payments,
+                    [self._applied(INVOICE_OVERDUE, 100.0)],
+                    request_id="req-resent-vouchers",
+                )
+            )
+        )
+        message = str(err)
+        blocks = message.split("\n\n")
+        self.assertEqual(len(blocks), 2, message)
+        for voucher, sheet, label in (
+            (on_closed, closed, "Bank Transfer No. OP-40"),
+            (on_submitted, submitted, "Echeck No. 00000042 · 12/08/2026"),
+        ):
+            block = next(block for block in blocks if sheet.name in block)
+            self.assertIn("no longer open", block)
+            self.assertEqual(
+                block.splitlines()[1:], [f"• {label} · {self._money(voucher)}"]
+            )
+        for voucher in loaded | on_closed | on_submitted:
+            self.assertNotIn(voucher.document_id, message)
+        self.assertNotIn(self._money(loaded), message)
+        self.assertNotIn(allocation.sheet_id.name, str(err))
+        allocation.invalidate_recordset()
+        self.assertEqual(allocation.revision, 1)
+        self.assertEqual(allocation.voucher_ids, loaded)
 
     def test_empty_applications_on_account(self):
         """Empty applications MUST expand to every outstanding ERP invoice at 0."""
@@ -1791,7 +1852,9 @@ class TestCollectionMcpAllocation(TransactionCase):
     def test_own_voucher_of_another_customer_is_named_no_writes(self):
         """A seller's own voucher of another customer MUST be named."""
         other = dummy_customer_partner(self.env, customer="ALLOC-OTHER-CUSTOMER")
-        loaded = self._create_vouchers([100.0], partner=other, prefix="ALLOC-OCU")
+        loaded = self._create_vouchers(
+            [100.0], partner=other, prefix="ALLOC-OCU", voucher_number="OP-9"
+        )
         mixed = self._payments_from_vouchers(loaded) + [self._payment(50.0)]
         alone = self._payments_from_vouchers(loaded)
         for payments, request_id in (
@@ -1808,9 +1871,13 @@ class TestCollectionMcpAllocation(TransactionCase):
                 )
             )
             message = str(err)
-            self.assertIn("already loaded for another customer", message)
-            self.assertIn(loaded.document_id, message)
-            self.assertIn(other.display_name, message)
+            self.assertIn("Already loaded for another customer", message)
+            self.assertNotIn(loaded.document_id, message)
+            self.assertIn(
+                f"• Bank Transfer No. OP-9 · {self._money(loaded)}"
+                f" ({other.display_name})",
+                message.splitlines(),
+            )
 
     def test_unbound_reuse_and_partner_mismatch_rejected_no_create(self):
         """Reuse with unbound ident or partner mismatch MUST not create rows."""

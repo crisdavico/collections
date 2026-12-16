@@ -44,6 +44,12 @@ msgid "%(label)s has unsupported keys: %(keys)s."
 msgstr ""
 
 #. module: collection
+#. odoo-python
+#: code:addons/collection/models/collection_voucher.py:0
+msgid "%(payment)s No. %(number)s"
+msgstr ""
+
+#. module: collection
 #: model:ir.actions.report,print_report_name:collection.action_report_collection_sheet
 msgid "'Planilla de Cobranza - %s' % (object.name)"
 msgstr ""
@@ -355,6 +361,24 @@ msgstr ""
 #. module: collection
 #: model:ir.model.fields,field_description:collection.field_collection_sheet_close_wizard__cash_banked
 msgid "Already Deposited"
+msgstr ""
+
+#. module: collection
+#. odoo-python
+#: code:addons/collection/tools/collection_allocation.py:0
+msgid ""
+"Already loaded for another customer:\n"
+"%(payments)s\n"
+"\n"
+"A payment belongs to a single customer: allocate it to that customer or leave it out."
+msgstr ""
+
+#. module: collection
+#. odoo-python
+#: code:addons/collection/tools/collection_allocation.py:0
+msgid ""
+"Already loaded on collection sheet %(sheet)s, which is no longer open (%(state)s), so it cannot be loaded again:\n"
+"%(payments)s"
 msgstr ""
 
 #. module: collection
@@ -2619,14 +2643,6 @@ msgstr ""
 
 #. module: collection
 #. odoo-python
-#: code:addons/collection/tools/collection_allocation.py:0
-msgid ""
-"Payment %(documents)s was already loaded on collection sheet %(sheet)s, "
-"which is no longer open (%(state)s). It cannot be loaded again."
-msgstr ""
-
-#. module: collection
-#. odoo-python
 #: code:addons/collection/tools/collection_voucher.py:0
 msgid "Payment %(nest_name)s at index %(index)s"
 msgstr ""
@@ -4087,15 +4103,6 @@ msgid ""
 "%s\n"
 "\n"
 "Lower the applied amounts, or add the missing vouchers."
-msgstr ""
-
-#. module: collection
-#. odoo-python
-#: code:addons/collection/tools/collection_allocation.py:0
-msgid ""
-"These payment documents are already loaded for another customer: "
-"%(documents)s. A voucher belongs to a single customer: allocate it to that "
-"customer or leave it out."
 msgstr ""
 
 #. module: collection
