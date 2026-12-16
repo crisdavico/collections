@@ -912,10 +912,15 @@ class CollectionVoucher(models.Model):
     def _run_cash_replacement(self):
         """Replace cash receipt values with this deposit or commission.
 
-        Only the part of the amount the voucher does not already hold on a
-        receipt is replaced: money a reversal could not take back, or that
-        the board assigned from the pool, already counts, and replacing the
-        whole amount again would push the voucher's values above it.
+        Only the part of the amount the voucher neither holds on a receipt nor
+        already replaced is replaced: money a reversal could not take back, or
+        that the board assigned from the pool, already counts, and replacing
+        the whole amount again would push the voucher's values above it.
+
+        A commission is cash the seller kept, whichever receipt that cash is
+        on: what receipts cannot cover comes from the sheet's cash left off
+        them, and only a commission above all of it is refused. A deposit's
+        excess is dropped silently.
         """
         Value = self.env["collection.receipt.value"]
         for replacer in self.sorted("id"):
@@ -925,8 +930,11 @@ class CollectionVoucher(models.Model):
             if not sheet or sheet.state in FROZEN_SHEET_STATES:
                 continue
             currency = replacer.currency_id
-            held = sum(replacer.receipt_value_ids.mapped("amount"))
-            remaining = currency.round((replacer.amount or 0.0) - held)
+            covered = max(
+                sum(replacer.receipt_value_ids.mapped("amount")),
+                replacer.replacing_amount or 0.0,
+            )
+            remaining = currency.round((replacer.amount or 0.0) - covered)
             for receipt, cash_value in replacer._iter_replaceable_cash_values():
                 if currency.compare_amounts(remaining, 0.0) <= 0:
                     break
@@ -937,11 +945,58 @@ class CollectionVoucher(models.Model):
                     receipt, cash_value.voucher_id, replacer, slice_amount
                 )
                 remaining = currency.round(remaining - moved)
-            if (
-                replacer.document_type == "seller_commission"
-                and currency.compare_amounts(remaining, 0.0) != 0
-            ):
+            if replacer.document_type != "seller_commission":
+                continue
+            remaining = replacer._replace_cash_off_receipts(remaining)
+            if currency.compare_amounts(remaining, 0.0) > 0:
                 raise UserError(_("Seller commission exceeds replaceable cash."))
+
+    @api.private
+    def _replace_cash_off_receipts(self, remaining):
+        """Replace the sheet's cash that is on no receipt, oldest upload first.
+
+        Cash never placed on a receipt still counts in full as its customer's
+        money, paid on account. It goes on that customer's invoice receipt
+        first, the kind such an advance already counts as, so the swap changes
+        neither what the customer paid nor the seller's commission. Any other
+        money off the receipts is nobody's collected money: it is swapped on
+        the two vouchers alone, and that share of this voucher waits in the
+        receipt proposal board's unassigned pool.
+
+        Returns what the cash could not cover.
+        """
+        self.ensure_one()
+        Value = self.env["collection.receipt.value"]
+        currency = self.currency_id
+        epoch = fields.Datetime.from_string("1970-01-01 00:00:00")
+        cash_vouchers = self.sheet_id.voucher_ids.filtered(
+            lambda voucher: voucher.document_type == "cash" and voucher.state != "draft"
+        ).sorted(lambda voucher: (voucher.create_date or epoch, voucher.id))
+        for cash in cash_vouchers:
+            if currency.compare_amounts(remaining, 0.0) <= 0:
+                break
+            free = currency.round(
+                (cash.amount or 0.0)
+                - (cash.replaced_amount or 0.0)
+                - sum(cash.receipt_value_ids.mapped("amount"))
+            )
+            amount = min(remaining, free)
+            if currency.compare_amounts(amount, 0.0) <= 0:
+                continue
+            receipt = self.env["collection.receipt"]
+            if (
+                cash.allocation_id
+                and not cash.receipt_value_ids
+                and not cash.replaced_amount
+            ):
+                receipt = cash.allocation_id._receipt_get_or_create("invoice")
+            if receipt and receipt.state != "issued":
+                Value._grow_voucher_amount(receipt, cash, free)
+                amount = Value._cash_replace(receipt, cash, self, amount)
+            else:
+                self._book_replaced_cash(cash, amount)
+            remaining = currency.round(remaining - amount)
+        return remaining
 
     @api.model
     @api.private

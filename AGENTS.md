@@ -283,42 +283,48 @@ docker exec -i seedian-odoo-1 odoo -d devel -u collection --stop-after-init
   replacement is reversed (`_reverse_cash_replacement`), the amount rewritten under
   `collection_audited_state`, and cash replaced again for only what the voucher does not
   already hold. Promotion of `CASH_REPLACEMENT_TYPES` (`seller_deposit`,
-  `seller_commission`) runs cash replacement. No ledger: a swap books `replaced_amount`
-  on the cash voucher and `replacing_amount` on the replacing voucher (only the
-  `collection_cash_replacement` scope writes them), and `_reverse_cash_replacement`
-  gives the cash back from the current receipt values. Confirm then writes `proposal`,
-  and MUST NOT confirm allocations. Confirm and Close refuse allocations that apply more
-  than their `total_vouchers`. `action_close` (from `proposal`) MUST NOT consult the
-  connector and MUST NOT call `create_receipt`. Close, in one transaction, sets every
-  local `draft` receipt to `closed` with no `external_receipt_id`, confirms every
-  allocation, and closes the sheet. Historical `issued` receipts keep `issued` and their
-  external id. Zero receipts still close. Cancel (from `submitted`, `proposal`, or
-  `closed`) writes `cancelled`, drafts allocations (inside the
-  `collection_allocation_audited_state` scope, recheck after both writes), and clears
-  the Entered in the ERP mark. Cancel from `closed` reopens local `closed` receipts to
-  `draft` and MUST NOT change `issued` receipts. Freeze remains until Reinstate.
-  Reinstate (`action_reinstate`, from `cancelled`; it replaced the old Open action, the
-  Confirm/Close/Cancel/Open of earlier notes) writes **`submitted`**, leaves allocations
-  `draft`, keeps the ERP mark cleared, and re-checks the per-document applied cap. Reset
-  to Open (`action_reset_to_open`, Manager, from `submitted`/`proposal`/`closed`/
-  `cancelled`; a raw `state: open` write dispatches to it) reopens local receipts,
-  drafts allocations, clears the ERP mark, sends the commission Back to Draft and
-  deletes it, clears `commission_withheld` and the cash declaration, and (in
-  `collection_receipt_proposal`) reopens board closures. Refused while the seller has
-  another open sheet. Voucher Back to Draft (`action_back_to_draft`, Collections User,
-  sheet `open`/`submitted` or none) reverses the cash swap first; cash still replaced by
-  another voucher is refused. A raw `state: draft` write goes through it. Deleting a
-  draft voucher deletes its receipt values. Remove from Sheet
-  (`action_remove_from_sheet`, Collections User, sheet `open`/`submitted`) deletes the
-  voucher's receipt values and clears `allocation_id` and `sheet_id`, keeping the
-  voucher and its state; allocation lines keep `amount_applied`, and a cash-swap voucher
-  is refused. Vouchers in a cash swap (`replaced_amount` or `replacing_amount` > 0)
-  cannot leave their sheet, and a sheet holding them cannot be deleted: send the deposit
-  or commission Back to Draft first. Unlink **open** sheets: unlink draft allocations
-  first (vouchers unassigned); refused when an allocation has an issued receipt (cancel
-  instead). Unlink **submitted**, **proposal**, **closed**, or **cancelled** refused
-  even when empty (`sheet_id` `ondelete="restrict"`). Recon inputs (`commission_percent`
-  0–100, `commission_withheld`) live on `models/collection_sheet_report.py` (second
+  `seller_commission`) runs cash replacement. Before minting, Confirm funds what each
+  non-`issued` receipt lacks of its applied amount (`_build_receipts_from_allocations`).
+  A commission that receipts cannot cover takes the sheet's cash left off them
+  (`_replace_cash_off_receipts`): a voucher never placed goes on account on its
+  customer's invoice receipt first (so `total_vouchers` and the commission do not
+  change), the rest is swapped on the two counters alone; it raises only above all of
+  that. No ledger: a swap books `replaced_amount` on the cash voucher and
+  `replacing_amount` on the replacing voucher (only the `collection_cash_replacement`
+  scope writes them), and `_reverse_cash_replacement` gives the cash back from the
+  current receipt values. Confirm then writes `proposal`, and MUST NOT confirm
+  allocations. Confirm and Close refuse allocations that apply more than their
+  `total_vouchers`. `action_close` (from `proposal`) MUST NOT consult the connector and
+  MUST NOT call `create_receipt`. Close, in one transaction, sets every local `draft`
+  receipt to `closed` with no `external_receipt_id`, confirms every allocation, and
+  closes the sheet. Historical `issued` receipts keep `issued` and their external id.
+  Zero receipts still close. Cancel (from `submitted`, `proposal`, or `closed`) writes
+  `cancelled`, drafts allocations (inside the `collection_allocation_audited_state`
+  scope, recheck after both writes), and clears the Entered in the ERP mark. Cancel from
+  `closed` reopens local `closed` receipts to `draft` and MUST NOT change `issued`
+  receipts. Freeze remains until Reinstate. Reinstate (`action_reinstate`, from
+  `cancelled`; it replaced the old Open action, the Confirm/Close/Cancel/Open of earlier
+  notes) writes **`submitted`**, leaves allocations `draft`, keeps the ERP mark cleared,
+  and re-checks the per-document applied cap. Reset to Open (`action_reset_to_open`,
+  Manager, from `submitted`/`proposal`/`closed`/ `cancelled`; a raw `state: open` write
+  dispatches to it) reopens local receipts, drafts allocations, clears the ERP mark,
+  sends the commission Back to Draft and deletes it, clears `commission_withheld` and
+  the cash declaration, and (in `collection_receipt_proposal`) reopens board closures.
+  Refused while the seller has another open sheet. Voucher Back to Draft
+  (`action_back_to_draft`, Collections User, sheet `open`/`submitted` or none) reverses
+  the cash swap first; cash still replaced by another voucher is refused. A raw
+  `state: draft` write goes through it. Deleting a draft voucher deletes its receipt
+  values. Remove from Sheet (`action_remove_from_sheet`, Collections User, sheet
+  `open`/`submitted`) deletes the voucher's receipt values and clears `allocation_id`
+  and `sheet_id`, keeping the voucher and its state; allocation lines keep
+  `amount_applied`, and a cash-swap voucher is refused. Vouchers in a cash swap
+  (`replaced_amount` or `replacing_amount` > 0) cannot leave their sheet, and a sheet
+  holding them cannot be deleted: send the deposit or commission Back to Draft first.
+  Unlink **open** sheets: unlink draft allocations first (vouchers unassigned); refused
+  when an allocation has an issued receipt (cancel instead). Unlink **submitted**,
+  **proposal**, **closed**, or **cancelled** refused even when empty (`sheet_id`
+  `ondelete="restrict"`). Recon inputs (`commission_percent` 0–100,
+  `commission_withheld`) live on `models/collection_sheet_report.py` (second
   `_inherit`); Closed and Cancelled refuse those writes; Proposal remains editable; the
   seller declaration (`commission_withheld`) is writable only while `submitted`;
   Reinstate keeps stored values. `cash_on_hand` (string Cash to Administration) is a

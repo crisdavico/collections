@@ -694,6 +694,20 @@ class TestCollectionCashReplacement(TransactionCase):
             self._validate_collections(commission)
         self.assertIn("commission", str(ctx.exception).lower())
 
+    def test_running_the_replacement_again_swaps_nothing_more(self):
+        """Cash already swapped counts even when the board took the value away."""
+        receipt, cash, _cash_value = self._funded_cash_invoice_receipt(
+            cash_amount=100.0, applied=0.0
+        )
+        commission = self._create_commission(receipt.sheet_id, 30.0)
+        self._submit(receipt.sheet_id, cash, commission)
+        self._validate_collections(commission)
+        commission.receipt_value_ids.unlink()
+        commission._run_cash_replacement()
+        self.assertAlmostEqual(commission.replacing_amount, 30.0, places=2)
+        self.assertAlmostEqual(cash.replaced_amount, 30.0, places=2)
+        self.assertAlmostEqual(self._held(cash, receipt), 70.0, places=2)
+
     def test_excess_deposit_still_silently_drops(self):
         """An excess seller_deposit MUST still replace available cash and not raise."""
         receipt, cash, deposit, cash_value = self._funded_invoice_receipt(
