@@ -48,6 +48,7 @@ class CollectionSheet(models.Model):
     _description = "Collection Sheet"
     _inherit = ["mail.thread", "mail.activity.mixin"]
     _order = "id desc"
+    _rec_names_search = ["name", "seller_id.name"]
 
     name = fields.Char(
         string="Reference",
@@ -126,6 +127,18 @@ class CollectionSheet(models.Model):
         readonly=True,
         copy=False,
     )
+
+    @api.depends("name", "seller_id.name")
+    @api.depends_context("uid", "allowed_company_ids")
+    def _compute_display_name(self):
+        """Show ``reference - seller`` wherever a sheet is selected or linked.
+
+        A seller the user cannot read leaves the reference alone.
+        """
+        readable = self.seller_id._filtered_access("read")
+        for sheet in self:
+            seller = (sheet.seller_id & readable).name
+            sheet.display_name = f"{sheet.name} - {seller}" if seller else sheet.name
 
     @api.depends("voucher_ids", "voucher_ids.create_date")
     def _compute_dates(self):

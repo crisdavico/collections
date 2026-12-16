@@ -167,6 +167,50 @@ class TestCollectionSheet(TransactionCase):
                 return
         self.fail("Assigning this voucher to the sheet must be rejected")
 
+    def test_display_name_shows_the_seller(self):
+        """A selected sheet MUST read "reference - seller"; its name stays."""
+        seller = self._other_internal_seller()
+        seller.name = "Laura Gomez"
+        sheet = self._create_sheet(seller_id=seller.id)
+        self.assertNotIn("Laura Gomez", sheet.name)
+        self.assertEqual(sheet.display_name, f"{sheet.name} - Laura Gomez")
+        self.assertIn(
+            (sheet.id, f"{sheet.name} - Laura Gomez"),
+            self.env["collection.sheet"].name_search(sheet.name),
+        )
+        seller.name = "Laura Perez"
+        self.assertEqual(sheet.display_name, f"{sheet.name} - Laura Perez")
+
+    def test_search_finds_sheets_by_seller_name(self):
+        """Typing a seller's name MUST find only that seller's sheets."""
+        seller = self._other_internal_seller()
+        seller.name = "Zulema Quispe"
+        sheet = self._create_sheet(seller_id=seller.id)
+        other = self._create_sheet()
+        user = create_collection_user(self.env, f"cu_{self._testMethodName}")
+        Sheet = self.env["collection.sheet"].with_user(user)
+        self.assertEqual([r[0] for r in Sheet.name_search("zulema")], sheet.ids)
+        self.assertEqual([r[0] for r in Sheet.name_search(other.name)], other.ids)
+
+    def test_display_name_without_access_to_the_seller(self):
+        """A seller the user cannot read MUST leave the reference alone."""
+        seller = self._other_internal_seller()
+        sheet = self._create_sheet(seller_id=seller.id)
+        other_company = self.env["res.company"].create({"name": "Sheet Name Co"})
+        self.env.company.write({"enabled_seller_ids": [Command.unlink(seller.id)]})
+        seller.write(
+            {
+                "company_id": other_company.id,
+                "company_ids": [Command.set(other_company.ids)],
+            }
+        )
+        user = create_collection_user(self.env, f"cu_{self._testMethodName}")
+        self.env.invalidate_all()
+        with self.assertRaises(AccessError):
+            seller.with_user(user).read(["name"])
+        self.env.invalidate_all()
+        self.assertEqual(sheet.with_user(user).display_name, sheet.name)
+
     def test_sequence_assigned_on_create(self):
         year = date.today().year
         sheet = self._create_sheet()
