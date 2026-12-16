@@ -793,28 +793,48 @@ class CollectionAllocationMixin(models.AbstractModel):
             raise UserError(_("Vouchers must share a single customer."))
         if len(vouchers.seller_id) != 1 or vouchers.seller_id != seller:
             raise UserError(_("Vouchers must belong to the requesting seller."))
-        if not vouchers.sheet_id or len(vouchers.sheet_id) != 1:
+        self._collection_check_vouchers_sheet_open(vouchers)
+        if len(vouchers.sheet_id) != 1:
             raise UserError(_("Vouchers must belong to a single collection sheet."))
         sheet = vouchers.sheet_id
         if sheet.company_id != self.env.company:
             raise UserError(
                 _("The collection sheet must be open in the current company.")
             )
-        if sheet.state not in SELLER_SHEET_STATES:
-            # A resent voucher file reuses its earlier voucher (same sha256), so
-            # name it as already loaded rather than as a sheet problem.
-            state_label = dict(sheet._fields["state"]._description_selection(self.env))
-            raise UserError(
+        return vouchers, sheet
+
+    @api.model
+    @api.private
+    def _collection_check_vouchers_sheet_open(self, vouchers) -> None:
+        """Name the vouchers already loaded on a sheet that is no longer open.
+
+        A resent voucher file reuses its earlier voucher (same sha256), so name it
+        as already loaded rather than as a sheet problem. Runs before the single
+        sheet check: an amend also lists the vouchers of the open sheet.
+        """
+        frozen = vouchers.sheet_id.filtered(
+            lambda sheet: sheet.company_id == self.env.company
+            and sheet.state not in SELLER_SHEET_STATES
+        )
+        if not frozen:
+            return
+        state_labels = dict(frozen._fields["state"]._description_selection(self.env))
+        blocks = []
+        for sheet in frozen:
+            # A loop, not a generator: ``_`` reads the language from ``self``.
+            loaded = vouchers.filtered_domain([("sheet_id", "=", sheet.id)])
+            blocks.append(
                 _(
-                    "Payment %(documents)s was already loaded on collection sheet "
-                    "%(sheet)s, which is no longer open (%(state)s). It cannot be "
-                    "loaded again.",
-                    documents=", ".join(vouchers.mapped("document_id")),
+                    "Already loaded on collection sheet %(sheet)s, which is no longer "
+                    "open (%(state)s), so it cannot be loaded again:\n%(payments)s",
                     sheet=sheet.name,
-                    state=state_label.get(sheet.state, sheet.state),
+                    state=state_labels.get(sheet.state, sheet.state),
+                    payments="\n".join(
+                        f"• {voucher._collection_payment_label()}" for voucher in loaded
+                    ),
                 )
             )
-        return vouchers, sheet
+        raise UserError("\n\n".join(blocks))
 
     @api.model
     @api.private
@@ -847,11 +867,11 @@ class CollectionAllocationMixin(models.AbstractModel):
         if others:
             raise UserError(
                 _(
-                    "These payment documents are already loaded for another "
-                    "customer: %(documents)s. A voucher belongs to a single "
-                    "customer: allocate it to that customer or leave it out.",
-                    documents=", ".join(
-                        f"{voucher.document_id} "
+                    "Already loaded for another customer:\n%(payments)s\n\n"
+                    "A payment belongs to a single customer: allocate it to that "
+                    "customer or leave it out.",
+                    payments="\n".join(
+                        f"• {voucher._collection_payment_label()} "
                         f"({voucher.partner_id._collection_display_name()})"
                         for voucher in others
                     ),

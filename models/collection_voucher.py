@@ -7,7 +7,7 @@ from datetime import date
 
 from odoo import api, fields, models
 from odoo.exceptions import UserError, ValidationError
-from odoo.tools import SQL, format_amount
+from odoo.tools import SQL, format_amount, format_date
 from odoo.tools.float_utils import float_compare
 from odoo.tools.mimetypes import guess_mimetype
 from odoo.tools.translate import _
@@ -1462,6 +1462,28 @@ class CollectionVoucher(models.Model):
             if compared > 0 or (compared == 0 and voucher._is_void_seller_commission()):
                 continue
             raise ValidationError(_("Amount must be greater than zero."))
+
+    @api.private
+    def _collection_payment_label(self):
+        """Describe the payment as its proof shows it, never by ``document_id``.
+
+        Type, number, date and amount, for messages a seller reads; a missing
+        number or date is left out.
+        """
+        self.ensure_one()
+        is_check = self.document_type in self._CHECK_DOCUMENT_TYPES
+        number = self.check_number if is_check else self.voucher_number
+        date_shown = self.check_payment_date if is_check else self.voucher_date
+        name = dict(self._selection_document_type()).get(
+            self.document_type, self.document_type
+        )
+        if number:
+            name = _("%(payment)s No. %(number)s", payment=name, number=number)
+        parts = [name]
+        if date_shown:
+            parts.append(format_date(self.env, date_shown))
+        parts.append(format_amount(self.env, self.amount or 0.0, self.currency_id))
+        return " · ".join(parts)
 
     @api.private
     def _is_void_seller_commission(self):

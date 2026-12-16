@@ -43,6 +43,12 @@ msgid "%(label)s has unsupported keys: %(keys)s."
 msgstr "%(label)s tiene claves no soportadas: %(keys)s."
 
 #. module: collection
+#. odoo-python
+#: code:addons/collection/models/collection_voucher.py:0
+msgid "%(payment)s No. %(number)s"
+msgstr "%(payment)s N° %(number)s"
+
+#. module: collection
 #: model:ir.actions.report,print_report_name:collection.action_report_collection_sheet
 msgid "'Planilla de Cobranza - %s' % (object.name)"
 msgstr ""
@@ -401,6 +407,30 @@ msgstr "Tipos de documento permitidos"
 #: model:ir.model.fields,field_description:collection.field_collection_sheet_close_wizard__cash_banked
 msgid "Already Deposited"
 msgstr "Ya depositado"
+
+#. module: collection
+#. odoo-python
+#: code:addons/collection/tools/collection_allocation.py:0
+msgid ""
+"Already loaded for another customer:\n"
+"%(payments)s\n"
+"\n"
+"A payment belongs to a single customer: allocate it to that customer or leave it out."
+msgstr ""
+"Ya está cargado para otro cliente:\n"
+"%(payments)s\n"
+"\n"
+"Un pago pertenece a un único cliente: imputalo a ese cliente o dejalo afuera."
+
+#. module: collection
+#. odoo-python
+#: code:addons/collection/tools/collection_allocation.py:0
+msgid ""
+"Already loaded on collection sheet %(sheet)s, which is no longer open (%(state)s), so it cannot be loaded again:\n"
+"%(payments)s"
+msgstr ""
+"Ya está cargado en la planilla de cobranza %(sheet)s, que ya no está abierta (%(state)s), y no se puede volver a cargar:\n"
+"%(payments)s"
 
 #. module: collection
 #. odoo-python
@@ -2821,16 +2851,6 @@ msgstr "Pago"
 
 #. module: collection
 #. odoo-python
-#: code:addons/collection/tools/collection_allocation.py:0
-msgid ""
-"Payment %(documents)s was already loaded on collection sheet %(sheet)s, "
-"which is no longer open (%(state)s). It cannot be loaded again."
-msgstr ""
-"El pago %(documents)s ya fue cargado en la planilla de cobranza %(sheet)s, "
-"que ya no está abierta (%(state)s). No se puede volver a cargar."
-
-#. module: collection
-#. odoo-python
 #: code:addons/collection/tools/collection_voucher.py:0
 msgid "Payment %(nest_name)s at index %(index)s"
 msgstr "%(nest_name)s del pago en el índice %(index)s"
@@ -4564,18 +4584,6 @@ msgstr ""
 "%s\n"
 "\n"
 "Reduzca los importes aplicados o agregue los comprobantes que faltan."
-
-#. module: collection
-#. odoo-python
-#: code:addons/collection/tools/collection_allocation.py:0
-msgid ""
-"These payment documents are already loaded for another customer: "
-"%(documents)s. A voucher belongs to a single customer: allocate it to that "
-"customer or leave it out."
-msgstr ""
-"Estos comprobantes ya están cargados para otro cliente: %(documents)s. Un "
-"comprobante pertenece a un único cliente: imputalo a ese cliente o dejalo "
-"afuera."
 
 #. module: collection
 #. odoo-python
